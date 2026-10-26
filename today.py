@@ -20,6 +20,7 @@ POST_HOUR = 10   # 월요일 이 시각 이후에 한 번
 MAX_ROWS = 8
 MIN_ROWS = 4
 MAX_PER_LEAGUE = 3
+MUST_HAVE = ["mlb", "kbo", "nba", "epl"]  # 있으면 반드시 한 경기씩 넣는 리그
 # 큰 팀(네이버 일정에 나오는 이름 그대로). 두 팀 모두 크면 2점, 한 팀만 크면 1점
 BIG = {
     "프리미어리그": {"맨유", "맨시티", "리버풀", "아스널", "첼시", "토트넘", "뉴캐슬"},
@@ -70,16 +71,29 @@ async def pick_games():
              and not g.get("cancel") and not g.get("timeTbd") and datetime.fromisoformat(g["gameDateTime"]) > now.replace(tzinfo=None)]
     rank = lambda g: predict.PRIORITY.index(g["categoryId"]) if g["categoryId"] in predict.PRIORITY else 99
     games.sort(key=lambda g: (-big_score(g), rank(g), g["gameDateTime"]))
-    per, out, pairs = {}, [], set()
+    # 같은 대진(연전)은 가장 이른 한 경기만 남긴다
+    pairs, uniq = set(), []
     for g in games:
-        pair = frozenset((g["homeTeamName"], g["awayTeamName"]))  # 같은 대진(연전)은 가장 이른 한 경기만
-        if (big_score(g) == 0 and len(out) >= MIN_ROWS) or per.get(g["categoryId"], 0) >= MAX_PER_LEAGUE or pair in pairs:
-            continue
-        pairs.add(pair)
-        per[g["categoryId"]] = per.get(g["categoryId"], 0) + 1
+        pair = (g["categoryId"], frozenset((g["homeTeamName"], g["awayTeamName"])))
+        if pair not in pairs:
+            pairs.add(pair)
+            uniq.append(g)
+    out, per = [], {}
+
+    def take(g):
         out.append(g)
+        per[g["categoryId"]] = per.get(g["categoryId"], 0) + 1
+
+    for lg in MUST_HAVE:  # 큰 팀이 없는 주에도 이 리그들은 대표 경기를 하나씩 넣는다
+        first = next((g for g in uniq if g["categoryId"] == lg), None)
+        if first:
+            take(first)
+    for g in uniq:
         if len(out) >= MAX_ROWS:
             break
+        if g in out or per.get(g["categoryId"], 0) >= MAX_PER_LEAGUE or (big_score(g) == 0 and len(out) >= MIN_ROWS):
+            continue
+        take(g)
     out.sort(key=lambda g: g["gameDateTime"])
     return out, len(games)
 
