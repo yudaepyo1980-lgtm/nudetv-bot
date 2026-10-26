@@ -1,9 +1,10 @@
-"""오늘의 경기 카드: 매일 아침 오늘의 주요 경기 일정을 카드 한 장(과 글)으로 방에 올린다. 기본은 꺼져 있고 /game 패널 버튼으로 켠다."""
+"""이번주 빅경기 카드: 매주 월요일 아침, 앞으로 7일 안의 큰 팀끼리(또는 큰 팀이 나오는) 인기 리그 경기를 카드 한 장(과 글)으로 올린다.
+기본은 꺼져 있고 /game 패널 버튼으로 켠다. 패널의 '지금 올리기'로 언제든 한 장 올릴 수 있다."""
 import asyncio
 import io
 import logging
 import random
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -15,9 +16,25 @@ import settings
 
 log = logging.getLogger("today")
 _decorate = None
-POST_HOUR = 9
+POST_HOUR = 10   # 월요일 이 시각 이후에 한 번
 MAX_ROWS = 8
+MIN_ROWS = 4
 MAX_PER_LEAGUE = 3
+# 큰 팀(네이버 일정에 나오는 이름 그대로). 두 팀 모두 크면 2점, 한 팀만 크면 1점
+BIG = {
+    "프리미어리그": {"맨유", "맨시티", "리버풀", "아스널", "첼시", "토트넘", "뉴캐슬"},
+    "라리가": {"레알 마드리드", "바르셀로나", "AT 마드리드", "세비야"},
+    "세리에 A": {"유벤투스", "인테르", "밀란", "나폴리", "로마"},
+    "분데스리가": {"바이에른 뮌헨", "도르트문트", "레버쿠젠", "라이프치히"},
+    "리그 1": {"PSG", "마르세유", "리옹", "모나코"},
+    "K리그1": {"울산", "전북", "서울", "포항"},
+    "KBO리그": {"삼성", "KIA", "LG", "두산", "SSG", "롯데", "한화"},
+    "프로농구": {"서울 SK", "창원 LG", "부산 KCC", "안양 정관장", "울산 현대모비스"},
+    "NBA": {"LA레이커스", "골든스테이트", "보스턴", "뉴욕", "댈러스", "덴버", "마이애미", "밀워키", "필라델피아", "피닉스"},
+    "메이저리그": {"LA다저스", "뉴욕 양키스", "뉴욕 메츠", "휴스턴", "애틀랜타"},
+    "남자배구": {"대한항공", "현대캐피탈"},
+    "여자배구": {"흥국생명", "한국도로공사", "GS칼텍스"},
+}
 DAYS = "월화수목금토일"
 SPORT_COLOR = {"football": (70, 140, 240), "baseball": (235, 80, 80), "basketball": (245, 150, 50), "volleyball": (60, 190, 110)}
 
@@ -28,35 +45,54 @@ def _conn():
     return c
 
 
+def _week_key():
+    """이번 주 월요일 날짜(한 주에 한 번만 올리기 위한 표시)"""
+    now = datetime.now(chatstats.KST)
+    return (now - timedelta(days=now.weekday())).strftime("%Y-%m-%d")
+
+
 def cfg():
     chat = settings.get("today.chat")
     return {"on": settings.get("today.on") == "1", "chat": int(chat) if chat else None,
             "hour": int(settings.get("today.hour", str(POST_HOUR)))}
 
 
-async def pick_games(day=None):
-    """오늘 아직 끝나지 않은 인기 리그 경기 중 리그별 최대 3개, 전체 8개까지(리그 순서, 시간 순서)"""
-    day = day or chatstats.today()
-    games = await predict.fetch_games(day, day)
-    games = [g for g in games if g.get("gameDate") == day and g.get("categoryId") in fortune.POPULAR
-             and g.get("statusCode") in ("BEFORE", "STARTED", "READY") and not g.get("cancel") and not g.get("timeTbd")]
+def big_score(g):
+    teams = BIG.get(g.get("categoryName"), set())
+    return int(g["homeTeamName"] in teams) + int(g["awayTeamName"] in teams)
+
+
+async def pick_games():
+    """앞으로 7일 안의 인기 리그 예정 경기 중 큰 경기를 고른다. (점수 높은 순, 리그 순서, 시간 순서로 최대 8개 뽑고 카드에서는 시간 순서)"""
+    now = datetime.now(chatstats.KST)
+    games = await predict.fetch_games(now.strftime("%Y-%m-%d"), (now + timedelta(days=6)).strftime("%Y-%m-%d"))
+    games = [g for g in games if g.get("categoryId") in fortune.POPULAR and g.get("statusCode") == "BEFORE"
+             and not g.get("cancel") and not g.get("timeTbd") and datetime.fromisoformat(g["gameDateTime"]) > now.replace(tzinfo=None)]
     rank = lambda g: predict.PRIORITY.index(g["categoryId"]) if g["categoryId"] in predict.PRIORITY else 99
-    games.sort(key=lambda g: (rank(g), g["gameDateTime"]))
-    per, out = {}, []
+    games.sort(key=lambda g: (-big_score(g), rank(g), g["gameDateTime"]))
+    per, out, pairs = {}, [], set()
     for g in games:
-        if per.get(g["categoryId"], 0) >= MAX_PER_LEAGUE:
+        pair = frozenset((g["homeTeamName"], g["awayTeamName"]))  # 같은 대진(연전)은 가장 이른 한 경기만
+        if (big_score(g) == 0 and len(out) >= MIN_ROWS) or per.get(g["categoryId"], 0) >= MAX_PER_LEAGUE or pair in pairs:
             continue
+        pairs.add(pair)
         per[g["categoryId"]] = per.get(g["categoryId"], 0) + 1
         out.append(g)
-    out = out[:MAX_ROWS]
-    out.sort(key=lambda g: g["gameDateTime"])  # 카드에서는 시간 순서로 보여 준다
+        if len(out) >= MAX_ROWS:
+            break
+    out.sort(key=lambda g: g["gameDateTime"])
     return out, len(games)
+
+
+def _label(g):
+    st = datetime.fromisoformat(g["gameDateTime"])
+    return f"{st.strftime('%m/%d')}({DAYS[st.weekday()]}) {st.strftime('%H:%M')}"
 
 
 def caption(games, total):
     now = datetime.now(chatstats.KST)
-    lines = [f"🦊 오늘의 경기 {now.strftime('%m/%d')}({DAYS[now.weekday()]}) 🦊", ""]
-    lines += [f"🦊 {g['gameDateTime'][11:16]} {g['homeTeamName']} vs {g['awayTeamName']}" for g in games]
+    lines = [f"🦊 이번주 빅경기 🦊", ""]
+    lines += [f"🦊 {_label(g)} {g['homeTeamName']} vs {g['awayTeamName']}" for g in games]
     if total > len(games):
         lines += ["", f"🦊 그 밖에 인기 리그 경기가 {total - len(games)}개 더 있어요. 스코어 메뉴에서 확인하세요!"]
     return "\n".join(lines)
@@ -99,8 +135,9 @@ def render(games, total):
     img.alpha_composite(rankcard._tv_icon(isz), (int(x0), 22))
     text((x0 + isz + 12, 50), "누드", 48, (255, 255, 255), "lm")
     text((x0 + isz + 12 + rankcard._font(48).getlength("누드"), 50), "TV", 48, rankcard.GREEN, "lm", glow=rankcard.GREEN)
-    text((W // 2, 112), f"오늘의 경기  {now.strftime('%m/%d')}({DAYS[now.weekday()]})", 40, (255, 236, 150), glow=(255, 160, 40))
-    text((W // 2, 158), f"주요 경기 {len(games)}개" + (f" (그 밖에 {total - len(games)}개)" if total > len(games) else ""), 24, (170, 205, 245))
+    end = now + timedelta(days=6)
+    text((W // 2, 112), "이번주 빅경기", 44, (255, 236, 150), glow=(255, 160, 40))
+    text((W // 2, 158), f"{now.strftime('%m/%d')}({DAYS[now.weekday()]}) ~ {end.strftime('%m/%d')}({DAYS[end.weekday()]})" + (f"   그 밖에 {total - len(games)}개" if total > len(games) else ""), 24, (170, 205, 245))
     for i, g in enumerate(games):
         y = top + i * rowh
         row = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -115,13 +152,13 @@ def render(games, total):
         while size > 14 and rankcard._font(size).getlength(name) > 160:
             size -= 1
         text((144, y + 30), name, size, (255, 255, 255))
-        text((290, y + 30), g["gameDateTime"][11:16], 34, (255, 236, 150))
+        text((345, y + 30), _label(g), 28, (255, 236, 150))
         match = f"{g['homeTeamName']} vs {g['awayTeamName']}"
         size = 32
-        while size > 18 and rankcard._font(size).getlength(match) > 600:
+        while size > 18 and rankcard._font(size).getlength(match) > 420:
             size -= 2
-        text((640, y + 30), match, size, (255, 255, 255))
-    text((W // 2, H - 44), "경기 시작 전에 방에서 응원 한마디! 스코어와 관심 팀은 메뉴에서 확인하세요.", 20, (150, 165, 205))
+        text((755, y + 30), match, size, (255, 255, 255))
+    text((W // 2, H - 44), "큰 경기는 방에서 같이 응원해요! 스코어와 관심 팀은 메뉴에서 확인하세요.", 20, (150, 165, 205))
     buf = io.BytesIO()
     img.convert("RGB").save(buf, "JPEG", quality=92)
     return buf.getvalue()
@@ -129,8 +166,9 @@ def render(games, total):
 
 async def post_today(bot, chat_id, force=False):
     """카드를 올린다. 올릴 경기가 없거나 오늘 이미 올렸으면 None"""
+    week = _week_key()
     with _conn() as c:
-        if not force and c.execute("SELECT 1 FROM today_sent WHERE day=? AND chat_id=?", (chatstats.today(), chat_id)).fetchone():
+        if not force and c.execute("SELECT 1 FROM today_sent WHERE day=? AND chat_id=?", (week, chat_id)).fetchone():
             return None
     games, total = await pick_games()
     if not games:
@@ -140,10 +178,10 @@ async def post_today(bot, chat_id, force=False):
         card = await asyncio.to_thread(render, games, total)
         msg = await bot.send_photo(chat_id, card, caption=text[:1020], caption_entities=_decorate(text[:1020]))
     except Exception:
-        log.exception("오늘의 경기 카드 실패, 글로 대체")
+        log.exception("빅경기 카드 실패, 글로 대체")
         msg = await bot.send_message(chat_id, text, entities=_decorate(text))
     with _conn() as c:
-        c.execute("INSERT OR REPLACE INTO today_sent VALUES (?,?)", (chatstats.today(), chat_id))
+        c.execute("INSERT OR REPLACE INTO today_sent VALUES (?,?)", (week, chat_id))
     return msg
 
 
@@ -153,10 +191,10 @@ async def loop(bot):
         try:
             c = cfg()
             now = datetime.now(chatstats.KST)
-            if c["on"] and c["chat"] and c["hour"] <= now.hour < 20:
+            if c["on"] and c["chat"] and now.weekday() == 0 and c["hour"] <= now.hour < 20:  # 월요일
                 await post_today(bot, c["chat"])
         except Exception:
-            log.exception("오늘의 경기 카드 처리 실패")
+            log.exception("빅경기 카드 처리 실패")
         await asyncio.sleep(120)
 
 

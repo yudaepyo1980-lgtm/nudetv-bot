@@ -50,13 +50,13 @@ def screen(chat_id, private=False):
             f"🦊 오늘의 퀴즈: {'켜짐' if qon else '꺼짐'}" + (f" (매일 {q['post']}시 올리고 {q['reveal']}시 발표)" if qon else "") + "\n"
             f"🦊 승부 예측: {'켜짐' if pon else '꺼짐'}" + (f" (매일 {p['hour']}시 이후 자동)" if pon else "") + "\n" +
             f"🦊 경기 종료 속보: {'켜짐' if fon else '꺼짐'}" + "\n" +
-            f"🦊 오늘의 경기 카드: {'켜짐' if ton else '꺼짐'}" + (f" (매일 {t['hour']}시)" if ton else "") + "\n\n" +
+            f"🦊 이번주 빅경기 카드: {'켜짐' if ton else '꺼짐'}" + (f" (매주 월요일 {t['hour']}시)" if ton else "") + "\n\n" +
             ("아래 방에서 진행돼요. 방을 바꾸려면 방 이름 버튼을 누르세요." if private else "관리자만 누를 수 있어요. 켜면 이 방에서 진행돼요."))
     rows = [[B("퀴즈 끄기" if qon else "퀴즈 켜기", callback_data="gp_qtoggle"), B("퀴즈 지금 올리기", callback_data="gp_qnow")],
             [B("퀴즈 정답 발표", callback_data="gp_qreveal")],
             [B("예측 끄기" if pon else "예측 켜기", callback_data="gp_ptoggle"), B("예측 지금 올리기", callback_data="gp_pnow")],
             [B("속보 끄기" if fon else "속보 켜기", callback_data="gp_ftoggle")],
-            [B("경기카드 끄기" if ton else "경기카드 켜기", callback_data="gp_ttoggle"), B("경기카드 지금 올리기", callback_data="gp_tnow")],
+            [B("빅경기 끄기" if ton else "빅경기 켜기", callback_data="gp_ttoggle"), B("빅경기 지금 올리기", callback_data="gp_tnow")],
             [B("닫기", callback_data="gp_close")]]
     if private:
         rooms = [B(("✔ " if settings.get(k) and int(settings.get(k)) == chat_id else "") + label, callback_data=f"gp_room_{k}")
@@ -131,10 +131,10 @@ async def press(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                 settings.set_("today.on", "0")
             else:
                 settings.set_("today.chat", str(room)); settings.set_("today.on", "1")
-            settings.log_change(u.id, u.full_name, f"오늘의 경기 카드를 {'껐어요' if ton else '켰어요'}")
-            note = "경기 카드를 껐어요" if ton else f"경기 카드를 켰어요 (매일 {t['hour']}시)"
+            settings.log_change(u.id, u.full_name, f"이번주 빅경기 카드를 {'껐어요' if ton else '켰어요'}")
+            note = "빅경기 카드를 껐어요" if ton else f"빅경기 카드를 켰어요 (매주 월요일 {t['hour']}시)"
         elif act == "tnow":
-            note = "경기 카드를 올렸어요" if await today.post_today(ctx.bot, room, force=True) else "올릴 경기가 없어요"
+            note = "빅경기 카드를 올렸어요" if await today.post_today(ctx.bot, room, force=True) else "올릴 경기가 없어요"
         elif act == "qnow":
             note = "퀴즈를 올렸어요" if await quiz.post_quiz(ctx.bot, room) else "오늘 퀴즈는 이미 올라갔어요"
         elif act == "qreveal":
