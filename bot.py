@@ -234,7 +234,7 @@ async def sticker_trigger(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             _sticker_keys[s.file_unique_id] = key
     key = _sticker_keys.get(st.file_unique_id)
     if not key:
-        return
+        raise ApplicationHandlerStop  # 꾸밈용 스티커: 아무 반응 없이 지나감(번호 안내도 안 나오게)
     chat, user = update.effective_chat, update.effective_user
     if key == "welcome":
         await send_welcome(chat, user.full_name) if chat.type != "private" else await send_menu(chat)
@@ -250,7 +250,9 @@ async def sticker_trigger(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 
 async def stickerid(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    """스티커를 보내면 번호(file_id)를 알려줌"""
+    """스티커를 보내면 번호(file_id)를 알려줌 (관리자의 1:1 대화에서만)"""
+    if update.effective_chat.type != "private" or not settings.is_admin(update.effective_user.id):
+        return
     await update.message.reply_text(f"스티커 ID\n{update.message.sticker.file_id}")
 
 
