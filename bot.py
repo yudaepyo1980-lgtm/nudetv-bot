@@ -840,9 +840,17 @@ async def on_start(app):
     app.bot_data["seo"] = asyncio.create_task(seo.apply_bot(app.bot))
 
 
+async def on_stop(app):
+    import asyncio
+    tasks = [t for t in app.bot_data.values() if isinstance(t, asyncio.Task)]
+    for t in tasks:
+        t.cancel()
+    await asyncio.gather(*tasks, return_exceptions=True)  # 끄는 중에 남는 반복 작업을 정리
+
+
 def main():
     singleton.acquire()
-    app = Application.builder().token(os.environ["BOT_TOKEN"]).post_init(on_start).concurrent_updates(True).build()
+    app = Application.builder().token(os.environ["BOT_TOKEN"]).post_init(on_start).post_shutdown(on_stop).concurrent_updates(True).build()
     app.add_error_handler(alerts.on_error)
     admin.register(app, send_menu, events.send_list)
     picks_report.register(app, decorate)

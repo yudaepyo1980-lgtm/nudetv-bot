@@ -22,3 +22,12 @@ emoji_work/
 assets/
 banner.jpg
 picks_banner.jpg
+
+# 시안·작업용 이미지 (코드에서 쓰지 않음)
+badge_*.png
+badge_*.jpg
+board_banner*.png
+event_banner_*.png
+event_banner_*.jpg
+profile_photo.jpg
+stickers/
