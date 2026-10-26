@@ -25,6 +25,7 @@ import attend
 import levels
 import rules
 import quiz
+import predict
 import popular
 import scheduled
 import seo
@@ -857,6 +858,7 @@ async def on_start(app):
     app.bot_data["menuloop"] = asyncio.create_task(menuloop.loop(app.bot, send_menu, events.send_list))
     app.bot_data["seo"] = asyncio.create_task(seo.apply_bot(app.bot))
     app.bot_data["quiz"] = asyncio.create_task(quiz.loop(app.bot))
+    app.bot_data["predict"] = asyncio.create_task(predict.loop(app.bot))
 
 
 async def on_stop(app):
@@ -880,6 +882,7 @@ def main():
     levels.register(app, decorate, display_name)
     rules.register(app, decorate)
     quiz.register(app, decorate, display_name)
+    predict.register(app, decorate, display_name)
     app.add_handler(MessageHandler(filters.ChatType.PRIVATE & filters.TEXT & ~filters.COMMAND, fav_text), group=-1)
     app.add_handler(MessageHandler(filters.Entity("custom_emoji"), emojiid))
     app.add_handler(CommandHandler("rank", rank))
