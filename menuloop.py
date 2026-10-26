@@ -10,6 +10,7 @@ import settings
 log = logging.getLogger("menuloop")
 INTERVALS = (1, 2, 3, 6)  # 시간
 CHECK_EVERY = 60
+MIN_GAP = 15 * 60  # 같은 방에 다른 종류가 올라간 지 이 시간이 안 지났으면 기다림(메뉴와 이벤트가 동시에 올라오지 않게)
 
 
 KINDS = {
@@ -81,7 +82,8 @@ async def loop(bot, send_menu, send_events=None):
                 continue
             try:
                 s = state(kind)
-                if s["on"] and s["chat"] and time.time() >= s["last"] + s["hours"] * 3600:
+                recent = max((state(k)["last"] for k in KINDS if k != kind and state(k)["chat"] == s["chat"]), default=0)
+                if s["on"] and s["chat"] and time.time() >= s["last"] + s["hours"] * 3600 and time.time() >= recent + MIN_GAP:
                     await post_now(bot, send_fn, kind)
             except Exception as e:
                 log.exception("%s 반복 게시 실패", kind)
