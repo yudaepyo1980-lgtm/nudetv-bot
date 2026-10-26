@@ -6,6 +6,7 @@ from telegram import Update
 from telegram.ext import ContextTypes, MessageHandler, filters
 
 import chatstats
+import levels
 
 BASE = 10          # 출석 1회 기본 점수
 STEP = 2           # 연속 출석 하루가 늘 때마다 붙는 보너스(최대 6일 분까지)
@@ -89,6 +90,7 @@ async def checkin(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     name = _display_name(u)
     r = check_in(update.effective_chat.id, u.id, name)
+    name = f"{levels.badge(update.effective_chat.id, u.id)} {name}"
     text = checkin_text(name, r)
     await update.message.reply_text(text, entities=_decorate(text))
 

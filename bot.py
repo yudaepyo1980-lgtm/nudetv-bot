@@ -22,6 +22,7 @@ import posts
 import menuloop
 import rankcard
 import attend
+import levels
 import popular
 import scheduled
 import seo
@@ -585,6 +586,13 @@ async def count_chat(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     u = update.effective_user
     if u and not u.is_bot:
         chatstats.add(update.effective_chat.id, u.id, display_name(u))
+        try:
+            up = levels.bump(update.effective_chat.id, u.id)
+            if up:  # 승급하면 방에 알려 준다
+                text = levels.announce_text(display_name(u), *up)
+                await update.message.reply_text(text, entities=decorate(text))
+        except Exception:
+            log.exception("레벨 처리 실패")
 
 
 FOX_TITLE, FOX_RANK, FOX_INFO = EMOJI_IDS[1], EMOJI_IDS[6], EMOJI_IDS[3]
@@ -632,9 +640,10 @@ async def rank(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     top = chatstats.ranking(chat_id)
     if not top:
         lines.append("아직 채팅 기록이 없습니다.")
-    for i, (_, name, cnt) in enumerate(top, 1):
+    tags = levels.badges(chat_id, [uid for uid, _, _ in top])
+    for i, (uid, name, cnt) in enumerate(top, 1):
         crown = " 👑" if i == 1 else ""
-        lines.append(f"{medals.get(i, str(i) + '.')} {name} · {cnt}회{crown}")
+        lines.append(f"{medals.get(i, str(i) + '.')} {tags.get(uid, '')} {name} · {cnt}회{crown}")
     body = "\n".join(lines)
     if top and len(body) <= 1000:  # 1~3위를 시상대 카드 사진으로, 전체 순위는 사진 아래 글로
         day = datetime.now(chatstats.KST).strftime("%m/%d")
@@ -859,6 +868,7 @@ def main():
     events.register(app, decorate)
     seo.register(app)
     attend.register(app, decorate, display_name)
+    levels.register(app, decorate, display_name)
     app.add_handler(MessageHandler(filters.ChatType.PRIVATE & filters.TEXT & ~filters.COMMAND, fav_text), group=-1)
     app.add_handler(MessageHandler(filters.Entity("custom_emoji"), emojiid))
     app.add_handler(CommandHandler("rank", rank))
