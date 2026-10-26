@@ -219,6 +219,36 @@ async def start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await send_menu(update.effective_chat)
 
 
+STICKER_PACK = "nudetv_fox_by_woori_notice_2025_bot"
+_sticker_keys = {}  # file_unique_id -> 기능 이름 (팩의 순서: 환영, 바로가기, 이벤트, 추천픽)
+
+
+async def sticker_trigger(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """우리 스티커 팩의 스티커를 보내면 그 기능을 열어 준다. 다른 스티커는 그대로 지나간다."""
+    st = update.message.sticker
+    if not st or st.set_name != STICKER_PACK:
+        return
+    if not _sticker_keys:
+        pack = await ctx.bot.get_sticker_set(STICKER_PACK)
+        for key, s in zip(("welcome", "home", "events", "picks"), pack.stickers):
+            _sticker_keys[s.file_unique_id] = key
+    key = _sticker_keys.get(st.file_unique_id)
+    if not key:
+        return
+    chat, user = update.effective_chat, update.effective_user
+    if key == "welcome":
+        await send_welcome(chat, user.full_name) if chat.type != "private" else await send_menu(chat)
+    elif key == "home":
+        label, url, hidden = settings.button_state("home")
+        await chat.send_message("누드티비 바로가기 👇", reply_markup=InlineKeyboardMarkup([[btn(label, style="success", url=url)]]))
+    elif key == "events":
+        await events.send_list(chat)
+    elif key == "picks":
+        await pick_cmd(update, ctx)
+    raise ApplicationHandlerStop  # 스티커 번호 안내(stickerid)가 따라 나오지 않게
+
+
+
 async def stickerid(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """스티커를 보내면 번호(file_id)를 알려줌"""
     await update.message.reply_text(f"스티커 ID\n{update.message.sticker.file_id}")
@@ -773,6 +803,7 @@ def main():
     app.add_handler(CommandHandler("clearnotice", clearnotice))
     app.add_handler(CommandHandler("addpick", addpick))
     app.add_handler(CommandHandler("clearpicks", clearpicks))
+    app.add_handler(MessageHandler(filters.Sticker.ALL, sticker_trigger), group=-3)
     app.add_handler(MessageHandler(filters.Sticker.ALL, stickerid))
     app.add_handler(CallbackQueryHandler(group_guard, pattern=r"^(picks|analysis|events|support|fav\w*|pk_\w+|sc_\w+|ev_\d+)$"), group=-5)
     app.add_handler(CallbackQueryHandler(show_posts, pattern="^(picks|pk_[a-z]+_\\d+)$"))
