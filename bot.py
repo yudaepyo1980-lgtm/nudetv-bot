@@ -70,9 +70,10 @@ BANNER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "banner.jpg")
 PICKS_BANNER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "picks_banner.jpg")
 MENU_TEXT = (
     "🦊 누드TV 스포츠 안내 🦊\n\n"
+    "🦊 스포츠 시청은 역시 누드TV!\n"
     "🦊 해외축구 · EPL · NBA · MLB 실시간 중계 일정\n"
-    "🦊 라이브스코어 · 경기 분석\n"
-    "🦊 하이라이트 정보\n\n"
+    "🦊 라이브스코어 · 경기 분석 · 추천픽\n"
+    "🦊 진행 중인 이벤트 · 하이라이트 정보\n\n"
     "아래 버튼을 눌러 확인하세요 👇"
 )
 MENU_ENTITIES = None  # decorate() 로 아래에서 채움
