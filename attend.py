@@ -54,6 +54,13 @@ def check_in(chat_id, user_id, name):
     return {"new": True, "streak": streak, "gained": gained, "total": total, "seq": seq}
 
 
+def add_points(chat_id, user_id, name, points):
+    """퀴즈 정답 등으로 받는 보너스 포인트를 누적에 더한다(출석 기록이 없으면 새로 만든다)."""
+    with _conn() as c:
+        c.execute("INSERT INTO attend VALUES (?,?,?,'',0,?,0) ON CONFLICT(chat_id, user_id) DO UPDATE SET "
+                  "name=excluded.name, total=total+?", (chat_id, user_id, name, points, points))
+
+
 def my_points(chat_id, user_id):
     with _conn() as c:
         row = c.execute("SELECT streak, total, days, last_day FROM attend WHERE chat_id=? AND user_id=?", (chat_id, user_id)).fetchone()

@@ -77,7 +77,7 @@ def cached_key(top, date_text):
     return (date_text, tuple((n, c) for _, n, c in top[:3]))
 
 
-def render(top, date_text):
+def render(top, date_text, title="TODAY 채팅 순위", fmt=lambda n: f"{n}회"):
     """top: [(user_id, name, count), ...] 앞의 3명을 그린다. JPEG 바이트를 돌려준다."""
     random.seed(5)
     w, h = W * K, H * K
@@ -119,7 +119,7 @@ def render(top, date_text):
     img.alpha_composite(_tv_icon(isz), (int(x0), 20 * K))
     text((x0 + isz + 14 * K, 48 * K), "누드", 54, WHITE, "lm")
     text((x0 + isz + 14 * K + _font(54).getlength("누드"), 48 * K), "TV", 54, GREEN, "lm", glow=GREEN)
-    text((w / 2, 100 * K), f"TODAY 채팅 순위  {date_text}", 34, (255, 236, 150), "mm", glow=(255, 160, 40))
+    text((w / 2, 100 * K), f"{title}  {date_text}", 34, (255, 236, 150), "mm", glow=(255, 160, 40))
 
     # 시상대
     slots = {2: (w * 0.2, 372), 1: (w * 0.5, 332), 3: (w * 0.8, 412)}  # 순위 -> (가운데 x, 받침대 위 y)
@@ -156,7 +156,7 @@ def render(top, date_text):
             while size > 22 and _font(size).getlength(nm) > bw - 30 * K:
                 size -= 2
             text((cx, py + 56 * K), nm, size, WHITE)
-            text((cx, py + 104 * K), f"{cnt}회", 36, (255, 236, 150), glow=(255, 160, 40))
+            text((cx, py + 104 * K), fmt(cnt), 36, (255, 236, 150), glow=(255, 160, 40))
         else:
             text((cx, py + 70 * K), "-", 44, (180, 190, 210))
     out = img.convert("RGB").resize((W, H), Image.LANCZOS)
