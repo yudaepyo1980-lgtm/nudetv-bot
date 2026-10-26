@@ -23,6 +23,7 @@ import menuloop
 import rankcard
 import attend
 import levels
+import rules
 import popular
 import scheduled
 import seo
@@ -700,9 +701,15 @@ async def send_welcome(chat, names):
 
 
 async def welcome(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    names = ", ".join(m.full_name for m in update.message.new_chat_members if not m.is_bot)
+    members = [m for m in update.message.new_chat_members if not m.is_bot]
+    names = ", ".join(m.full_name for m in members)
     if names:
         await send_welcome(update.effective_chat, names)
+        for m in members:  # 규칙 안내와 확인 버튼 (입장한 본인만 누를 수 있음)
+            try:
+                await rules.send_rules(update.effective_chat, m)
+            except Exception:
+                log.exception("규칙 안내 전송 실패")
 
 
 async def welcome_test(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -869,6 +876,7 @@ def main():
     seo.register(app)
     attend.register(app, decorate, display_name)
     levels.register(app, decorate, display_name)
+    rules.register(app, decorate)
     app.add_handler(MessageHandler(filters.ChatType.PRIVATE & filters.TEXT & ~filters.COMMAND, fav_text), group=-1)
     app.add_handler(MessageHandler(filters.Entity("custom_emoji"), emojiid))
     app.add_handler(CommandHandler("rank", rank))
