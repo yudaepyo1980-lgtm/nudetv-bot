@@ -67,6 +67,7 @@ def decorate(text, ids=DECO_CYCLE, limit=90):
 
 
 BANNER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "banner.jpg")
+SCORE_HEADER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "score_header.jpg")
 PICKS_BANNER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "picks_banner.jpg")
 MENU_TEXT = (
     "🦊 누드TV 스포츠 안내 🦊\n\n"
@@ -195,9 +196,12 @@ async def start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await update.message.reply_text(text, entities=decorate(text), reply_markup=markup)
         return
     if ctx.args and ctx.args[0] == "score" and update.effective_chat.type == "private":
-        text = "🦊 오늘의 경기결과 스코어 🦊\n\n종목을 선택하세요 👇"
-        rows = sports_menu() + [[InlineKeyboardButton("⬅️ 메뉴", callback_data="menu")]]
-        await update.message.reply_text(text, entities=decorate(text), reply_markup=InlineKeyboardMarkup(rows))
+        if os.path.exists(SCORE_HEADER):
+            res = await update.effective_chat.send_photo(_score_photo(), caption=SCORE_HOME_TEXT, caption_entities=decorate(SCORE_HOME_TEXT), reply_markup=score_home_rows())
+            _score_photo_id[0] = res.photo[-1].file_id
+        else:
+            text = "🦊 오늘의 경기결과 스코어 🦊\n\n종목을 선택하세요 👇"
+            await update.message.reply_text(text, entities=decorate(text), reply_markup=score_home_rows())
         return
     if ctx.args and ctx.args[0] == "picktoday" and update.effective_chat.type == "private":
         text, markup = await build_picks("today")
@@ -461,11 +465,38 @@ def mode_row(sport, mode):
     ]
 
 
+_score_photo_id = [None]  # 한 번 올린 사진은 file_id 로 다시 쓰면 업로드 시간이 없다
+SCORE_HOME_TEXT = "🦊 종목을 선택하세요 👇"
+
+
+def _score_photo():
+    return _score_photo_id[0] or open(SCORE_HEADER, "rb")
+
+
+def score_home_rows():
+    return InlineKeyboardMarkup(sports_menu() + [[InlineKeyboardButton("⬅️ 메뉴", callback_data="menu")]])
+
+
 async def score_menu(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
-    rows = sports_menu() + [[InlineKeyboardButton("⬅️ 메뉴", callback_data="menu")]]
-    await show(q, "🦊 오늘의 경기결과 스코어 🦊\n\n종목을 선택하세요 👇", InlineKeyboardMarkup(rows))
+    markup = score_home_rows()
+    if not os.path.exists(SCORE_HEADER):
+        await show(q, "🦊 오늘의 경기결과 스코어 🦊\n\n종목을 선택하세요 👇", markup)
+        return
+    try:
+        if q.message.photo:
+            res = await q.edit_message_media(InputMediaPhoto(_score_photo(), caption=SCORE_HOME_TEXT, caption_entities=decorate(SCORE_HOME_TEXT)), reply_markup=markup)
+        else:  # 글자 화면에서 오면 새로 보내고 옛 글은 동시에 지운다
+            res, _ = await asyncio.gather(
+                q.message.chat.send_photo(_score_photo(), caption=SCORE_HOME_TEXT, caption_entities=decorate(SCORE_HOME_TEXT), reply_markup=markup),
+                q.message.delete(),
+            )
+        if getattr(res, "photo", None):
+            _score_photo_id[0] = res.photo[-1].file_id
+    except Exception:
+        log.exception("스코어 첫 화면 표시 실패")
+        await show(q, "🦊 오늘의 경기결과 스코어 🦊\n\n종목을 선택하세요 👇", markup)
 
 
 async def score_sport(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
