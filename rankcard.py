@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__))
 JUA = os.path.join(HERE, "fonts", "Jua-Regular.ttf")
 ICON = os.path.join(HERE, "assets", "tv_icon.png")
-W, H, K = 1024, 576, 2
+W, H, K = 1024, 576, 1  # K: 확대해서 그린 뒤 줄이는 배율(1이면 빠르고, 2면 선이 더 매끈하지만 느림)
 MEDALS = {1: ((255, 236, 150), (233, 170, 40), (150, 95, 10)),
           2: ((240, 244, 250), (178, 190, 205), (96, 108, 126)),
           3: ((250, 205, 160), (205, 125, 60), (120, 64, 24))}
@@ -68,6 +68,13 @@ def _grad(w, h, c1, c2):
         t = y / max(1, h - 1)
         d.line([(0, y), (w, y)], fill=tuple(int(c1[i] + (c2[i] - c1[i]) * t) for i in range(3)) + (255,))
     return g
+
+
+_cache = {}
+
+
+def cached_key(top, date_text):
+    return (date_text, tuple((n, c) for _, n, c in top[:3]))
 
 
 def render(top, date_text):

@@ -636,9 +636,15 @@ async def rank(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         lines.append(f"{medals.get(i, str(i) + '.')} {name} · {cnt}회{crown}")
     body = "\n".join(lines)
     if top and len(body) <= 1000:  # 1~3위를 시상대 카드 사진으로, 전체 순위는 사진 아래 글로
+        day = datetime.now(chatstats.KST).strftime("%m/%d")
+        key = rankcard.cached_key(top, day)
         try:
-            card = await asyncio.to_thread(rankcard.render, top, datetime.now(chatstats.KST).strftime("%m/%d"))
-            await update.message.reply_photo(card, caption=body, caption_entities=ents, reply_markup=rank_buttons())
+            photo = rankcard._cache.get(key)  # 같은 순위면 텔레그램에 올려 둔 사진을 번호로 바로 쓴다(그리기·업로드 생략)
+            if photo is None:
+                photo = await asyncio.to_thread(rankcard.render, top, day)
+            msg = await update.message.reply_photo(photo, caption=body, caption_entities=ents, reply_markup=rank_buttons())
+            rankcard._cache.clear()
+            rankcard._cache[key] = msg.photo[-1].file_id
             return
         except Exception:
             log.exception("순위 카드 생성 실패, 글로 대체")
