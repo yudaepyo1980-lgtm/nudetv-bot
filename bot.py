@@ -625,7 +625,11 @@ async def private_chat(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 
 async def send_welcome(chat, names):
-    text = f"🦊 {names}님 환영합니다! 🦊\n\n🦊 아래 버튼으로 오늘의 경기와 스코어를 확인하세요.\n🦊 '채팅현황'을 입력하면 오늘의 채팅 순위가 나와요!"
+    text = (f"🦊 {names}님 환영합니다! 🦊\n\n"
+            "🦊 스포츠 시청은 역시 누드TV!\n"
+            "🦊 해외축구 · EPL · NBA · MLB 실시간 중계를 한곳에서\n\n"
+            "👇 아래 버튼에서 바로 확인하세요\n"
+            "🦊 분석 및 추천픽 · 오늘의 경기결과 · 진행 중인 이벤트")
     ents = decorate(text)
     try:
         with open(BANNER, "rb") as f:
