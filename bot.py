@@ -68,6 +68,7 @@ def decorate(text, ids=DECO_CYCLE, limit=90):
 
 BANNER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "banner.jpg")
 SCORE_HEADER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "score_header.jpg")
+FAV_HEADER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "fav_header.jpg")
 PICKS_BANNER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "picks_banner.jpg")
 MENU_TEXT = (
     "🦊 누드TV 스포츠 안내 🦊\n\n"
@@ -212,7 +213,7 @@ async def start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     if ctx.args and ctx.args[0] == "fav" and update.effective_chat.type == "private":
         text, rows = await fav_screen(update.effective_user.id)
-        await update.message.reply_text(text, entities=decorate(text), reply_markup=InlineKeyboardMarkup(rows))
+        await send_fav(update.effective_chat, text, rows)
         return
     sticker = os.getenv("STICKER_ID", "").strip()
     if sticker:
@@ -688,6 +689,50 @@ async def group_menu(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 
 # ---- 관심 팀 ----
+_fav_photo_id = [None]
+
+
+def _fav_photo():
+    return _fav_photo_id[0] or open(FAV_HEADER, "rb")
+
+
+def _fav_ok(text):
+    return os.path.exists(FAV_HEADER) and len(text) <= 1000  # 사진 설명글은 1024자까지
+
+
+async def show_fav(q, text, rows):
+    """관심 팀 화면: 헤더 사진 + 글. 글이 너무 길거나 사진이 없으면 예전처럼 글 화면."""
+    markup = InlineKeyboardMarkup(rows)
+    if not _fav_ok(text):
+        await show(q, text, markup)
+        return
+    try:
+        if q.message.photo:
+            res = await q.edit_message_media(InputMediaPhoto(_fav_photo(), caption=text, caption_entities=decorate(text)), reply_markup=markup)
+        else:
+            res, _ = await asyncio.gather(
+                q.message.chat.send_photo(_fav_photo(), caption=text, caption_entities=decorate(text), reply_markup=markup),
+                q.message.delete(),
+            )
+        if getattr(res, "photo", None):
+            _fav_photo_id[0] = res.photo[-1].file_id
+    except Exception:
+        log.exception("관심 팀 화면 표시 실패")
+        await show(q, text, markup)
+
+
+async def send_fav(chat, text, rows):
+    markup = InlineKeyboardMarkup(rows)
+    if _fav_ok(text):
+        try:
+            res = await chat.send_photo(_fav_photo(), caption=text, caption_entities=decorate(text), reply_markup=markup)
+            _fav_photo_id[0] = res.photo[-1].file_id
+            return
+        except Exception:
+            log.exception("관심 팀 화면 사진 전송 실패")
+    await chat.send_message(text, entities=decorate(text), reply_markup=markup)
+
+
 async def fav_screen(user_id):
     """관심 팀 화면 (text, rows)"""
     teams = favorites.list_teams(user_id)
@@ -715,7 +760,7 @@ async def fav_menu(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.answer()
     ctx.user_data.pop("await_team", None)
     text, rows = await fav_screen(q.from_user.id)
-    await show(q, text, InlineKeyboardMarkup(rows))
+    await show_fav(q, text, rows)
 
 
 async def fav_add_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -735,7 +780,7 @@ async def fav_delete(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if idx < len(teams):
         favorites.remove_team(q.from_user.id, teams[idx])
     text, rows = await fav_screen(q.from_user.id)
-    await show(q, text, InlineKeyboardMarkup(rows))
+    await show_fav(q, text, rows)
 
 
 async def fav_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -761,7 +806,7 @@ async def fav_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(f"관심 팀은 최대 {favorites.MAX_TEAMS}개예요. 하나를 지우고 추가해 주세요.")
     ctx.user_data.pop("await_team", None)
     text, rows = await fav_screen(update.effective_user.id)
-    await update.message.reply_text(text, entities=decorate(text), reply_markup=InlineKeyboardMarkup(rows))
+    await send_fav(update.effective_chat, text, rows)
     raise ApplicationHandlerStop
 
 
