@@ -147,12 +147,15 @@ def render(name, res, date_text):
     return buf.getvalue()
 
 
+POPULAR = ["kbo", "epl", "kleague", "mlb", "nba", "primera", "bundesliga", "seria", "ligue1", "kbl", "kovo", "wkovo"]  # 행운의 팀을 뽑을 인기 리그
+
+
 async def _today_teams():
+    """오늘 인기 리그 경기의 팀 이름. 경기 상태와 상관없이 모아서, 하루 동안 목록이 바뀌지 않게 한다."""
     try:
-        import predict  # 오늘 일정이 있는 팀 중에서 행운의 팀을 고른다(조회 실패하면 일반 문구)
+        import predict
         games = await predict.fetch_games(chatstats.today(), chatstats.today())
-        teams = sorted({g[k] for g in games if g.get("statusCode") in ("BEFORE", "STARTED") for k in ("homeTeamName", "awayTeamName")})
-        return teams
+        return sorted({g[k] for g in games if g.get("categoryId") in POPULAR for k in ("homeTeamName", "awayTeamName")})
     except Exception:
         return []
 
