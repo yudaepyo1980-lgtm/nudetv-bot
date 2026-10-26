@@ -614,6 +614,7 @@ def rank_buttons():
 
 async def rank(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     chat_id, u = update.effective_chat.id, update.effective_user
+    log.info("채팅현황 요청 chat=%s msg=%s", chat_id, update.message.message_id)
     n, pos = chatstats.my_stat(chat_id, u.id)
     medals = {1: "🥇", 2: "🥈", 3: "🥉"}
     lines, ents = [], []
