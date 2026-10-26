@@ -27,6 +27,7 @@ import rules
 import quiz
 import predict
 import gamepanel
+import fortune
 import popular
 import scheduled
 import seo
@@ -885,6 +886,7 @@ def main():
     quiz.register(app, decorate, display_name)
     predict.register(app, decorate, display_name)
     gamepanel.register(app, decorate)
+    fortune.register(app, decorate, display_name)
     app.add_handler(MessageHandler(filters.ChatType.PRIVATE & filters.TEXT & ~filters.COMMAND, fav_text), group=-1)
     app.add_handler(MessageHandler(filters.Entity("custom_emoji"), emojiid))
     app.add_handler(CommandHandler("rank", rank))
