@@ -164,7 +164,7 @@ def btn(text, style=None, emoji_id=None, **kw):
 
 def main_menu():
     """메뉴 버튼은 settings.BUTTONS 에서 만든다. 이름·링크·숨김은 /admin 패널에서 바꾼다."""
-    rows = []
+    rows, row_of = [], {}
     for spec in settings.BUTTONS:
         label, url, hidden = settings.button_state(spec["key"])
         if hidden:
@@ -173,7 +173,12 @@ def main_menu():
         target = {"url": url} if spec["kind"] == "url" else {"callback_data": spec["cb"]}
         if spec["key"] == "support" and support.enabled():
             target = {"callback_data": "support"}  # 문의방이 정해지면 봇이 문의를 중계
-        rows.append([btn(label, style=spec["style"], emoji_id=icon or None, **target)])
+        b = btn(label, style=spec["style"], emoji_id=icon or None, **target)
+        n = spec.get("row", len(rows))
+        if n not in row_of:  # 같은 row 번호끼리 한 줄에 나란히
+            row_of[n] = []
+            rows.append(row_of[n])
+        row_of[n].append(b)
     return InlineKeyboardMarkup(rows)
 
 

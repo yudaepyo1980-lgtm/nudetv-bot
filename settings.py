@@ -83,14 +83,15 @@ def _support_url():
 
 # kind: url(링크 버튼) / cb(눌렀을 때 봇이 반응하는 버튼)
 BUTTONS = [
-    {"key": "home", "label": "누드티비 바로가기", "kind": "url", "style": "success", "icon": "ICON_HOME",
+    # row: 같은 번호끼리 한 줄에 나란히 놓는다(한 줄에 하나만 보이면 전체 폭). 반폭 버튼은 이름을 짧게.
+    {"key": "home", "row": 0, "label": "누드티비 바로가기", "kind": "url", "style": "success", "icon": "ICON_HOME",
      "url": lambda: os.getenv("SCORE_URL", "https://sports.daum.net/")},
-    {"key": "official", "label": "누드티비 공식채널 바로가기", "kind": "url", "style": "success", "icon": "ICON_OFFICIAL", "url": lambda: ""},
-    {"key": "picks", "label": "분석 및 추천픽", "kind": "cb", "style": "danger", "icon": "ICON_PICKS", "cb": "picks"},
-    {"key": "events", "label": "이벤트", "kind": "cb", "style": "danger", "icon": "ICON_EVENTS", "cb": "events"},
-    {"key": "score", "label": "오늘의 경기결과 스코어", "kind": "cb", "style": "danger", "icon": "ICON_SCORE", "cb": "analysis"},
-    {"key": "fav", "label": "관심 팀 경기", "kind": "cb", "style": "primary", "icon": "ICON_FAV", "cb": "fav"},
-    {"key": "support", "label": "1:1 문의", "kind": "url", "style": "primary", "icon": "ICON_SUPPORT", "url": _support_url},
+    {"key": "picks", "row": 1, "label": "분석 및 추천픽", "kind": "cb", "style": "danger", "icon": "ICON_PICKS", "cb": "picks"},
+    {"key": "events", "row": 2, "label": "이벤트", "kind": "cb", "style": "danger", "icon": "ICON_EVENTS", "cb": "events"},
+    {"key": "score", "row": 2, "label": "경기결과 스코어", "kind": "cb", "style": "danger", "icon": "ICON_SCORE", "cb": "analysis"},
+    {"key": "fav", "row": 3, "label": "관심 팀 경기", "kind": "cb", "style": "primary", "icon": "ICON_FAV", "cb": "fav"},
+    {"key": "official", "row": 3, "label": "공식채널", "kind": "url", "style": "success", "icon": "ICON_OFFICIAL", "url": lambda: ""},
+    {"key": "support", "row": 4, "label": "1:1 문의", "kind": "url", "style": "primary", "icon": "ICON_SUPPORT", "url": _support_url},
 ]
 BY_KEY = {b["key"]: b for b in BUTTONS}
 
