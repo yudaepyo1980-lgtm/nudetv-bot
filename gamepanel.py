@@ -1,5 +1,4 @@
 """게임 관리 패널: 그룹방에서 관리자가 '게임관리'(또는 /game)를 입력하면 퀴즈·승부 예측을 버튼으로 켜고 끈다."""
-import asyncio
 import logging
 
 from telegram import InlineKeyboardButton as B, InlineKeyboardMarkup as M, Update
@@ -12,7 +11,6 @@ import settings
 
 log = logging.getLogger("gamepanel")
 _decorate = None
-_tasks = set()
 
 
 ROOMS = [("result_chat", "결과방"), ("control_chat", "컨트롤 그룹"), ("menuloop.chat", "메뉴 게시 방")]
@@ -58,14 +56,6 @@ def screen(chat_id, private=False):
     return text, M(rows)
 
 
-async def _delete_later(msg, sec=60):
-    await asyncio.sleep(sec)
-    try:
-        await msg.delete()
-    except Exception:
-        pass
-
-
 async def open_panel(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     chat = update.effective_chat
     if not settings.is_admin(update.effective_user.id):
@@ -73,10 +63,6 @@ async def open_panel(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     private = chat.type == "private"
     text, markup = screen(target_room(chat), private)
     msg = await update.message.reply_text(text, entities=_decorate(text), reply_markup=markup)
-    if not private:  # 방에 올린 패널은 모두에게 보이니 1분 뒤에 지운다
-        t = asyncio.create_task(_delete_later(msg))
-        _tasks.add(t)
-        t.add_done_callback(_tasks.discard)
 
 
 async def press(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
