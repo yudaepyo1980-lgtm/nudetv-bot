@@ -10,7 +10,7 @@ import settings
 log = logging.getLogger("menuloop")
 INTERVALS = (1, 2, 3, 6)  # 시간
 CHECK_EVERY = 60
-MIN_GAP = 15 * 60  # 같은 방에 다른 종류가 올라간 지 이 시간이 안 지났으면 기다림(메뉴와 이벤트가 동시에 올라오지 않게)
+MIN_GAP = 30 * 60  # 같은 방에 다른 종류가 올라간 지 이 시간이 안 지났으면 기다림(메뉴와 이벤트가 동시에 올라오지 않게)
 
 
 KINDS = {
