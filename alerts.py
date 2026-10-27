@@ -11,7 +11,6 @@ from telegram.error import BadRequest, Conflict, NetworkError, RetryAfter, Timed
 
 import flashscore
 import posts
-import sports
 
 log = logging.getLogger("alerts")
 KST = timezone(timedelta(hours=9))
@@ -70,20 +69,11 @@ async def _check_board():
         raise ValueError("게시판 글이 0개")
 
 
-async def _check_naver():
-    day = datetime.now(KST).strftime("%Y-%m-%d")
-    async with httpx.AsyncClient(timeout=15, headers=sports.HEADERS) as c:
-        r = await c.get(sports.API, params={"fields": "basic", "upperCategoryId": "kfootball",
-                                            "fromDate": day, "toDate": day, "size": 1})
-        r.raise_for_status()
-        r.json()["result"]
-
-
 async def _check_flashscore():
     await flashscore._leagues("football")
 
 
-CHECKS = {"게시판 글 조회": _check_board, "네이버 스포츠 일정": _check_naver, "플래시스코어 스코어": _check_flashscore}
+CHECKS = {"게시판 글 조회": _check_board, "플래시스코어 스코어": _check_flashscore}
 
 
 async def run_checks(bot):

@@ -25,11 +25,8 @@ import attend
 import levels
 import rules
 import quiz
-import predict
 import gamepanel
 import fortune
-import flash
-import today
 import popular
 import scheduled
 import seo
@@ -532,10 +529,7 @@ async def score_sport(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         nav.append(InlineKeyboardButton("🔄", callback_data=f"sc_{sport}_{mode}_{page}"))
         rows = sports_menu(sport, mode) + [mode_row(sport, mode), nav]
     else:
-        try:  # 플래시스코어가 안 될 때는 네이버로 대체
-            text = await sports.scores_text(sport)
-        except Exception:
-            text = "스코어를 불러오지 못했습니다. 잠시 후 다시 눌러주세요."
+        text = "스코어를 불러오지 못했습니다. 잠시 후 다시 눌러주세요."
         rows = sports_menu(sport)
     rows.append([InlineKeyboardButton("⬅️ 메뉴", callback_data="menu")])
     try:
@@ -862,9 +856,6 @@ async def on_start(app):
     app.bot_data["menuloop"] = asyncio.create_task(menuloop.loop(app.bot, send_menu, events.send_list))
     app.bot_data["seo"] = asyncio.create_task(seo.apply_bot(app.bot))
     app.bot_data["quiz"] = asyncio.create_task(quiz.loop(app.bot))
-    app.bot_data["predict"] = asyncio.create_task(predict.loop(app.bot))
-    app.bot_data["flash"] = asyncio.create_task(flash.loop(app.bot))
-    app.bot_data["today"] = asyncio.create_task(today.loop(app.bot))
 
 
 async def on_stop(app):
@@ -888,11 +879,8 @@ def main():
     levels.register(app, decorate, display_name)
     rules.register(app, decorate)
     quiz.register(app, decorate, display_name)
-    predict.register(app, decorate, display_name)
     gamepanel.register(app, decorate)
     fortune.register(app, decorate, display_name)
-    flash.register(decorate)
-    today.register(decorate)
     app.add_handler(MessageHandler(filters.ChatType.PRIVATE & filters.TEXT & ~filters.COMMAND, fav_text), group=-1)
     app.add_handler(MessageHandler(filters.Entity("custom_emoji"), emojiid))
     app.add_handler(CommandHandler("rank", rank))
