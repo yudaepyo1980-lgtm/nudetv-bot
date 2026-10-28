@@ -210,6 +210,55 @@ async def picksreport(update, ctx):
         await update.message.reply_text("1:1 대화로 보내 드렸어요 ✅ (방에는 올리지 않았어요)")
 
 
+def _find_day(arg, days):
+    """'10-27', '10.27', '2026-10-27' 처럼 보낸 날짜를 기록된 날짜와 맞춘다"""
+    a = arg.replace(".", "-").replace("/", "-").strip()
+    return next((d for d in days if d == a or d.endswith("-" + a) or d[5:] == a), None)
+
+
+def stats_text(limit=14):
+    data = picks_today._load()
+    days = sorted((d for d in data if data[d]), reverse=True)
+    if not days:
+        return "저장된 추천픽 기록이 아직 없어요."
+    tot = picks_today.stats()[0]
+    lines = ["📈 추천픽 적중 기록", ""]
+    if tot[1]:
+        lines.append(f"누적 {tot[0]}/{tot[1]} ({round(tot[0] * 100 / tot[1])}%)")
+    lines.append(f"기록된 날 {len(days)}일", )
+    lines.append("")
+    for d in days[:limit]:
+        rec = data[d]
+        hit = sum(r["result"] == "hit" for r in rec)
+        miss = sum(r["result"] == "miss" for r in rec)
+        wait = sum(r["result"] is None for r in rec)
+        extra = f" · 진행/대기 {wait}" if wait else ""
+        lines.append(f"{d[5:].replace('-', '.')}  {hit}/{hit + miss} 적중{extra}")
+    lines += ["", "특정 날의 경기별 결과는  /picksstats 10-27  처럼 날짜를 붙여 보내세요."]
+    return "\n".join(lines)
+
+
+async def picksstats(update, ctx):
+    """지난날 추천픽 적중 기록을 요청한 사람의 1:1 대화로만 보내 준다."""
+    chat, user = update.effective_chat, update.effective_user
+    if not await admin.can_admin(ctx.bot, user, chat):
+        return
+    data = picks_today._load()
+    days = sorted(d for d in data if data[d])
+    if ctx.args:
+        day = _find_day(ctx.args[0], days)
+        text = build_text(day, data[day], True) if day else "그 날짜의 기록이 없어요. 기록된 날: " + ", ".join(d[5:] for d in days[-10:])
+    else:
+        text = stats_text()
+    try:
+        await ctx.bot.send_message(user.id, text, entities=_decorate(text))
+    except Exception:
+        await update.message.reply_text("봇과의 1:1 대화에서 /start 를 한 번 보낸 뒤 다시 해 주세요. 기록은 방이 아니라 1:1 대화로만 보내 드려요.")
+        return
+    if chat.type != "private":
+        await update.message.reply_text("1:1 대화로 보내 드렸어요 ✅")
+
+
 async def pr_post(update, ctx):
     """1:1 대화에서 '결과방에 올리기'를 눌렀을 때만 방에 올린다."""
     q = update.callback_query
@@ -245,5 +294,6 @@ def register(app, decorate):
     app.add_handler(CommandHandler("setresultchat", setresultchat))
     app.add_handler(CommandHandler("unsetresultchat", unsetresultchat))
     app.add_handler(CommandHandler("picksreport", picksreport))
+    app.add_handler(CommandHandler("picksstats", picksstats))
     from telegram.ext import CallbackQueryHandler
     app.add_handler(CallbackQueryHandler(pr_post, pattern=r"^pr_post_\d{4}-\d{2}-\d{2}$"))
