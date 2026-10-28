@@ -33,6 +33,7 @@ import seo
 import settings
 import singleton
 import sports
+import stats
 import support
 import textfmt
 
@@ -873,6 +874,7 @@ def main():
     admin.register(app, send_menu, events.send_list)
     picks_report.register(app, decorate)
     support.register(app)
+    stats.register(app)
     events.register(app, decorate)
     seo.register(app)
     attend.register(app, decorate, display_name)
