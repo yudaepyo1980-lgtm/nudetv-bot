@@ -801,7 +801,7 @@ async def fav_add_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.answer()
     ctx.user_data["await_team"] = True
     rows = [[InlineKeyboardButton("취소", callback_data="fav")]]
-    await show(q, "추가할 팀 이름을 채팅으로 보내 주세요.\n예: 맨유, 토트넘, 두산, 현대캐피탈\n\n앞으로 7일 안에 경기가 있는 팀만 추가할 수 있어요.",
+    await show(q, "추가할 팀 이름을 채팅으로 보내 주세요.\n예: 맨유, 토트넘, 두산, 현대캐피탈\n\n앞으로 3일 안에 경기가 있는 팀만 추가할 수 있어요.",
                InlineKeyboardMarkup(rows))
 
 
@@ -831,7 +831,7 @@ async def fav_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("지금은 팀을 확인하지 못했어요. 잠시 후 다시 보내 주세요.")
         raise ApplicationHandlerStop
     if not found:
-        await update.message.reply_text(f"'{name}'이(가) 들어간 팀의 경기를 7일 안에서 찾지 못했어요.\n"
+        await update.message.reply_text(f"'{name}'이(가) 들어간 팀의 경기를 앞으로 3일 안에서 찾지 못했어요.\n"
                                         "다른 이름(예: 맨유, 두산)으로 다시 보내거나 취소를 눌러 주세요.")
         raise ApplicationHandlerStop
     res = favorites.add_team(update.effective_user.id, name)

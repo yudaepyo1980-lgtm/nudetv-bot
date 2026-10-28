@@ -1,4 +1,5 @@
 """플래시스코어 라이브스코어 피드에서 종목별 오늘 경기를 읽어 리그별 페이지 글로 만든다."""
+import asyncio
 import os
 import time
 from datetime import datetime, timedelta, timezone
@@ -111,3 +112,27 @@ async def pages(sport, label, mode="m", limit_chars=1800):
         return [head + "\n\n해당하는 경기가 없습니다."]
     n = len(out)
     return [head + (f"  [{i + 1}/{n}]" if n > 1 else "") + "".join(p) for i, p in enumerate(out)]
+
+
+_up_cache = {"t": 0.0, "days": 0, "games": []}
+
+
+async def upcoming(days=3):
+    """오늘부터 days일 뒤까지 모든 종목 경기 (시작 시각순, 10분 저장).
+    각 경기: {home, away, start(초), status(1 경기 전·2 진행·3 종료), hs, as, league, sport}"""
+    if time.time() - _up_cache["t"] < 600 and _up_cache["days"] >= days and _up_cache["games"]:
+        return _up_cache["games"]
+    async with httpx.AsyncClient(timeout=25, headers=HEADERS) as c:
+        async def one(sport, offset):
+            r = await c.get(FEED.format(sport=SPORT_ID[sport]).replace("_0_9_", f"_{offset}_9_"))
+            r.raise_for_status()
+            return [{"home": g.get("AE", ""), "away": g.get("AF", ""), "start": int(g["AD"]), "status": g.get("AB"),
+                     "hs": g.get("AG", ""), "as": g.get("AH", ""), "league": lg["name"], "sport": sport}
+                    for lg in _parse(r.text) for g in lg["games"] if g.get("AE") and g.get("AF") and g.get("AD")]
+        res = await asyncio.gather(*[one(s, o) for s in SPORT_ID for o in range(days + 1)], return_exceptions=True)
+    ok = [r for r in res if not isinstance(r, Exception)]
+    if not ok:
+        raise RuntimeError("플래시스코어 일정 조회 실패")
+    games = sorted({(g["home"], g["away"], g["start"]): g for part in ok for g in part}.values(), key=lambda g: g["start"])
+    _up_cache.update(t=time.time(), days=days, games=games)
+    return games
