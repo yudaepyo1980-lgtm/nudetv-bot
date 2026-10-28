@@ -13,7 +13,7 @@ emoji_work/preview.png
 emoji_work/sheet.jpg
 .bot.lock
 userdata.db
-today_picks.json
+today_picks*.json
 *.tar.gz
 emoji_work/sets.json
 site_seo/

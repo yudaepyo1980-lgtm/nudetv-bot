@@ -67,6 +67,24 @@ async def _games_for(offset):
     return games
 
 
+async def backfill():
+    """결과가 비어 있는 지난 며칠 치 경기를 플래시스코어에서 다시 찾아 채운다. {날짜: 채운 경기 수} 를 돌려줌"""
+    out = {}
+    for day in sorted(picks_today._load()):
+        before = sum(r["result"] is None for r in picks_today._load().get(day, []))
+        if not before:
+            continue
+        try:
+            await refresh_day(day)
+        except Exception:
+            log.exception("보정 실패 (%s)", day)
+            continue
+        after = sum(r["result"] is None for r in picks_today._load().get(day, []))
+        if before != after:
+            out[day] = before - after
+    return out
+
+
 async def refresh_day(day):
     """그날 기록 중 결과가 없는 경기를 판정한다. 자정이 지난 어제 경기는 어제 피드로 찾는다."""
     data = picks_today._load()
@@ -74,11 +92,11 @@ async def refresh_day(day):
     if not todo:
         return
     age = (_now().date() - datetime.strptime(day, "%Y-%m-%d").date()).days
-    if age > 1:
-        return
+    if age > 7:
+        return  # 플래시스코어는 일주일 정도 전까지만 지난 경기를 줌
     games = await _games_for(-age)
-    if age == 1:  # 어제 시작해 오늘로 넘어간 경기가 오늘 피드에 있을 수도 있음
-        games = games + await _games_for(0)
+    if age >= 1:  # 자정을 넘겨 끝난 경기는 다음 날 목록에 들어 있을 수도 있음
+        games = games + await _games_for(-(age - 1))
     changed = {}
     for r in todo:
         g = posts._match_game((r["home"], r["away"]), games)
@@ -145,6 +163,11 @@ async def report_loop(bot):
     await asyncio.sleep(90)
     while True:
         try:
+            if settings.get("picks_backfill.day") != _now().strftime("%Y-%m-%d"):  # 하루에 한 번 지난 결과 보정
+                settings.set_("picks_backfill.day", _now().strftime("%Y-%m-%d"))
+                filled = await backfill()
+                if filled:
+                    log.info("추천픽 지난 결과 보정: %s", filled)
             await maybe_post(bot)
         except Exception:
             log.exception("추천픽 결과 점검 오류")
@@ -238,6 +261,19 @@ def stats_text(limit=14):
     return "\n".join(lines)
 
 
+async def picksfix(update, ctx):
+    """/picksfix : 결과가 비어 있는 지난 경기를 지금 다시 찾아 채운다"""
+    chat, user = update.effective_chat, update.effective_user
+    if not await admin.can_admin(ctx.bot, user, chat):
+        return
+    filled = await backfill()
+    text = ("보정했어요 ✅\n" + "\n".join(f"{d[5:].replace('-', '.')}  {n}경기 결과를 채웠어요" for d, n in filled.items())) if filled else "채울 수 있는 경기가 없어요. (일주일이 지났거나 경기가 아직 안 끝났어요)"
+    try:
+        await ctx.bot.send_message(user.id, text)
+    except Exception:
+        await update.message.reply_text("봇과의 1:1 대화에서 /start 를 한 번 보낸 뒤 다시 해 주세요.")
+
+
 async def picksstats(update, ctx):
     """지난날 추천픽 적중 기록을 요청한 사람의 1:1 대화로만 보내 준다."""
     chat, user = update.effective_chat, update.effective_user
@@ -295,5 +331,6 @@ def register(app, decorate):
     app.add_handler(CommandHandler("unsetresultchat", unsetresultchat))
     app.add_handler(CommandHandler("picksreport", picksreport))
     app.add_handler(CommandHandler("picksstats", picksstats))
+    app.add_handler(CommandHandler("picksfix", picksfix))
     from telegram.ext import CallbackQueryHandler
     app.add_handler(CallbackQueryHandler(pr_post, pattern=r"^pr_post_\d{4}-\d{2}-\d{2}$"))
