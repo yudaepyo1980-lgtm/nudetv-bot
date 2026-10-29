@@ -11,6 +11,7 @@ from telegram import LinkPreviewOptions, InlineKeyboardButton, InlineKeyboardMar
 from telegram.ext import Application, ApplicationHandlerStop, CallbackQueryHandler, CommandHandler, ContextTypes, MessageHandler, filters
 
 import admin
+import daily_cards
 import ai
 import alerts
 import chatstats
@@ -866,6 +867,7 @@ async def on_start(app):
     app.bot_data["menuloop"] = asyncio.create_task(menuloop.loop(app.bot, send_menu, events.send_list))
     app.bot_data["seo"] = asyncio.create_task(seo.apply_bot(app.bot))
     app.bot_data["quiz"] = asyncio.create_task(quiz.loop(app.bot))
+    app.bot_data["daily_cards"] = asyncio.create_task(daily_cards.loop(app.bot))
 
 
 async def on_stop(app):
@@ -890,6 +892,7 @@ def main():
     levels.register(app, decorate, display_name)
     rules.register(app, decorate)
     quiz.register(app, decorate, display_name)
+    daily_cards.register(app)
     gamepanel.register(app, decorate)
     fortune.register(app, decorate, display_name)
     app.add_handler(MessageHandler(filters.ChatType.PRIVATE & filters.TEXT & ~filters.COMMAND, fav_text), group=-1)
