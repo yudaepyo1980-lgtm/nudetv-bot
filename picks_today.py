@@ -9,7 +9,7 @@ import posts
 
 FILE = Path(__file__).with_name("today_picks.json")
 KST = timezone(timedelta(hours=9))
-COUNT = 5
+COUNT = 8  # 하루 추천픽은 최대 이 개수 (글이 충분하면 5개 이상)
 
 
 def _today():

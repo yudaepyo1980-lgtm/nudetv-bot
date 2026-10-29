@@ -10,6 +10,7 @@ from telegram.ext import CallbackQueryHandler, ContextTypes
 
 import settings
 import textfmt
+from slowack import slow_ack
 
 log = logging.getLogger("events")
 _decorate = lambda text: None  # bot.py 가 register() 로 넘겨 줌 (🦊 → 구미호 커스텀 이모지)
@@ -238,8 +239,12 @@ def list_screen(room=False):
 
 
 async def events_menu(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    async with slow_ack(update.callback_query):
+        await _events_menu(update, ctx)
+
+
+async def _events_menu(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
-    await q.answer()
     chat = q.message.chat
     try:
         await q.message.delete()
@@ -249,8 +254,12 @@ async def events_menu(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 
 async def event_detail(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    async with slow_ack(update.callback_query):
+        await _event_detail(update, ctx)
+
+
+async def _event_detail(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
-    await q.answer()
     ev = get(int(q.data[3:]))
     if not ev or ev[3] not in ("on", "draft"):
         chat = q.message.chat

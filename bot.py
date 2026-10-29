@@ -1,4 +1,5 @@
 import asyncio
+from slowack import slow_ack
 import json
 import re
 import logging
@@ -331,7 +332,7 @@ async def today_pages():
     cands = []
     for key, _, _ in posts.CATEGORIES:
         try:
-            items = await posts.get_category(key)
+            items = await posts.get_category(key, finished_ok=True)  # 오늘 이미 끝난 경기도 포함해 하루 기록을 채움
         except Exception:
             log.exception("오늘의 추천픽 불러오기 실패 (%s)", key)
             continue
@@ -349,6 +350,17 @@ async def today_pages():
         log.exception("오늘의 추천픽 기록 실패")
         rec = []
     return [picks_today.render(rec)] if rec else []
+
+
+async def picks_snapshot_loop():
+    """화면을 열지 않아도 2분마다 오늘의 추천픽을 채워 둔다. (아침에 끝나는 경기도 기록에 남고, 하루 개수가 늘어남)"""
+    await asyncio.sleep(75)
+    while True:
+        try:
+            await today_pages()
+        except Exception:
+            log.exception("오늘의 추천픽 미리 채우기 실패")
+        await asyncio.sleep(120)
 
 
 async def build_picks(cat=None, page=0, back_button=True):
@@ -403,23 +415,19 @@ async def show_picks_home(q, text, markup):
 
 async def show_posts(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
-    ack = asyncio.create_task(q.answer())  # 응답 확인과 화면 만들기를 동시에
     cat, page = None, 0
     if q.data.startswith("pk_"):
         _, cat, page = q.data.split("_")
         page = int(page)
-    text, markup = await build_picks(cat, page)
-    try:
-        if cat is None and os.path.exists(PICKS_BANNER):
-            await show_picks_home(q, text, markup)
-        else:
-            await show(q, text, markup)
-    except Exception:
-        log.exception("추천픽 화면 표시 실패 (%s)", q.data)
-    try:
-        await ack
-    except Exception:
-        pass
+    async with slow_ack(q):
+        text, markup = await build_picks(cat, page)
+        try:
+            if cat is None and os.path.exists(PICKS_BANNER):
+                await show_picks_home(q, text, markup)
+            else:
+                await show(q, text, markup)
+        except Exception:
+            log.exception("추천픽 화면 표시 실패 (%s)", q.data)
 
 
 def _private_link_arg(data):
@@ -510,33 +518,33 @@ async def score_menu(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 async def score_sport(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
-    await q.answer()
-    _, sport, mode, page = q.data.split("_")
-    page = int(page)
-    label = sports.SPORTS[sport][0]
-    try:
-        pgs = await flashscore.pages(sport, label, mode)
-    except Exception:
-        log.exception("flashscore 실패")
-        pgs = None
-    if pgs:
-        page = min(page, len(pgs) - 1)
-        text = pgs[page]
-        nav = []
-        if page > 0:
-            nav.append(InlineKeyboardButton("◀ 이전", callback_data=f"sc_{sport}_{mode}_{page - 1}"))
-        if page < len(pgs) - 1:
-            nav.append(InlineKeyboardButton("다음 ▶", callback_data=f"sc_{sport}_{mode}_{page + 1}"))
-        nav.append(InlineKeyboardButton("🔄", callback_data=f"sc_{sport}_{mode}_{page}"))
-        rows = sports_menu(sport, mode) + [mode_row(sport, mode), nav]
-    else:
-        text = "스코어를 불러오지 못했습니다. 잠시 후 다시 눌러주세요."
-        rows = sports_menu(sport)
-    rows.append([InlineKeyboardButton("⬅️ 메뉴", callback_data="menu")])
-    try:
-        await show(q, text, InlineKeyboardMarkup(rows))
-    except Exception:
-        log.exception("스코어 화면 표시 실패 (%s)", q.data)
+    async with slow_ack(q):
+        _, sport, mode, page = q.data.split("_")
+        page = int(page)
+        label = sports.SPORTS[sport][0]
+        try:
+            pgs = await flashscore.pages(sport, label, mode)
+        except Exception:
+            log.exception("flashscore 실패")
+            pgs = None
+        if pgs:
+            page = min(page, len(pgs) - 1)
+            text = pgs[page]
+            nav = []
+            if page > 0:
+                nav.append(InlineKeyboardButton("◀ 이전", callback_data=f"sc_{sport}_{mode}_{page - 1}"))
+            if page < len(pgs) - 1:
+                nav.append(InlineKeyboardButton("다음 ▶", callback_data=f"sc_{sport}_{mode}_{page + 1}"))
+            nav.append(InlineKeyboardButton("🔄", callback_data=f"sc_{sport}_{mode}_{page}"))
+            rows = sports_menu(sport, mode) + [mode_row(sport, mode), nav]
+        else:
+            text = "스코어를 불러오지 못했습니다. 잠시 후 다시 눌러주세요."
+            rows = sports_menu(sport)
+        rows.append([InlineKeyboardButton("⬅️ 메뉴", callback_data="menu")])
+        try:
+            await show(q, text, InlineKeyboardMarkup(rows))
+        except Exception:
+            log.exception("스코어 화면 표시 실패 (%s)", q.data)
 
 
 async def back(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -791,10 +799,10 @@ async def fav_menu(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         # 그룹에서 누르면 봇과의 1:1 대화로 바로 이동 (대화가 열리면 /start fav 로 관심 팀 화면을 보여줌)
         await q.answer(url=f"https://t.me/{ctx.bot.username}?start=fav")
         return
-    await q.answer()
     ctx.user_data.pop("await_team", None)
-    text, rows = await fav_screen(q.from_user.id)
-    await show_fav(q, text, rows)
+    async with slow_ack(q):
+        text, rows = await fav_screen(q.from_user.id)
+        await show_fav(q, text, rows)
 
 
 async def fav_add_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -847,6 +855,7 @@ async def fav_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 async def on_start(app):
     import asyncio
     events.set_bot_username(app.bot.username)
+    app.bot_data["picks_snapshot"] = asyncio.create_task(picks_snapshot_loop())
     popular.set_decorate(decorate)
     app.bot_data["popular"] = asyncio.create_task(popular.loop(app.bot))
     app.bot_data["warm"] = asyncio.create_task(posts.warm_cache())

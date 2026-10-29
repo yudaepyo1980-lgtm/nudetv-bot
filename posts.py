@@ -246,19 +246,20 @@ def _match_game(pair, games):
 _cat_cache = {}  # 종목 -> (시각, 결과)
 
 
-async def get_category(cat, hours=30, refresh=False):
+async def get_category(cat, hours=30, refresh=False, finished_ok=False):
     """종목 글 전체 [{title, lines, kickoff}] — 최근 hours 시간 안에 올라온 것만, 경기 시간순.
     결과는 백그라운드가 1분마다 새로 만들어 두고, 버튼은 저장된 값을 바로 쓴다."""
     import time
-    hit = _cat_cache.get(cat)
+    key = (cat, finished_ok)
+    hit = _cat_cache.get(key)
     if hit and not refresh and time.time() - hit[0] < 180:
         return hit[1]
-    out = await _build_category(cat, hours)
-    _cat_cache[cat] = (time.time(), out)
+    out = await _build_category(cat, hours, finished_ok)
+    _cat_cache[key] = (time.time(), out)
     return out
 
 
-async def _build_category(cat, hours):
+async def _build_category(cat, hours, finished_ok=False):
     import asyncio
     from datetime import datetime, timedelta, timezone
     import time
@@ -289,6 +290,8 @@ async def _build_category(cat, hours):
             except Exception:
                 return True
             return made == today
+        if finished_ok:  # 오늘(한국시간) 열리는 경기면 이미 끝났어도 포함 (오늘의 추천픽 기록용)
+            return any(datetime.fromtimestamp(g[3], kst).date() == today for g in known)
         return any(g[2] != "3" for g in known)
 
     items = [i for i in items if alive(i)]
