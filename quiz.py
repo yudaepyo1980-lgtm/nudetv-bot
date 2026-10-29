@@ -144,18 +144,31 @@ def _fmt_elapsed(sec):
     return f"{sec // 3600}시간 {sec % 3600 // 60}분"
 
 
-async def reveal(bot, chat_id, day):
+async def reveal(bot, chat_id, day, resend=False):
+    """resend=True: 이미 발표한 퀴즈를 포인트 중복 지급 없이, 지금 닉네임으로 다시 올린다."""
     with _conn() as c:
         row = c.execute("SELECT idx, msg_id, posted, revealed FROM quiz_day WHERE day=? AND chat_id=?", (day, chat_id)).fetchone()
-        if not row or row[3]:
+        if not row or (row[3] and not resend):
             return False
         c.execute("UPDATE quiz_day SET revealed=1 WHERE day=? AND chat_id=?", (day, chat_id))
         answers = list(c.execute("SELECT user_id, name, choice, ts FROM quiz_ans WHERE day=? AND chat_id=? ORDER BY ts", (day, chat_id)))
     idx, msg_id, posted = row[0], row[1], row[2]
     qtext, opts, ans = QUESTIONS[idx]
+    if resend:  # 저장된 이름이 @아이디면 지금 프로필 이름으로 바꿔 둔다
+        fresh = []
+        for uid, name, ch, ts in answers:
+            try:
+                name = (await bot.get_chat_member(chat_id, uid)).user.full_name or name
+                with _conn() as c:
+                    c.execute("UPDATE quiz_ans SET name=? WHERE day=? AND chat_id=? AND user_id=?", (name, day, chat_id, uid))
+            except Exception:
+                pass
+            fresh.append((uid, name, ch, ts))
+        answers = fresh
     winners = [(uid, name, ts - posted) for uid, name, ch, ts in answers if ch == ans]
-    for uid, name, _ in winners:
-        attend.add_points(chat_id, uid, name, POINTS)
+    if not resend:
+        for uid, name, _ in winners:
+            attend.add_points(chat_id, uid, name, POINTS)
     lines = ["🦊 오늘의 퀴즈 정답 발표 🦊", "", f"🦊 Q. {qtext}", f"🦊 정답: {CIRCLED[ans]} {opts[ans]}", ""]
     if answers:
         lines.append(f"🦊 참여 {len(answers)}명 · 정답 {len(winners)}명")
@@ -225,6 +238,8 @@ async def quiz_cmd(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         m = await post_quiz(ctx.bot, chat.id)
         if m is None:
             await update.message.reply_text("오늘 퀴즈는 이미 올라갔어요.")
+    elif sub == "resend":
+        await reveal(ctx.bot, chat.id, chatstats.today(), resend=True)
     elif sub == "reveal" and len(a) == 1:
         ok = await reveal(ctx.bot, chat.id, chatstats.today())
         if not ok:
