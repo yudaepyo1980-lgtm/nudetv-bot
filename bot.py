@@ -590,7 +590,8 @@ async def clearpicks(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 
 def display_name(u):
-    return f"@{u.username}" if u.username else u.full_name
+    """방에 보이는 이름: @아이디 대신 프로필 이름(닉네임)"""
+    return u.full_name or (f"@{u.username}" if u.username else str(u.id))
 
 
 async def count_chat(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
