@@ -12,7 +12,8 @@ W, H, K = 1024, 576, 1  # K: 확대해서 그린 뒤 줄이는 배율(1이면 �
 MEDALS = {1: ((255, 236, 150), (233, 170, 40), (150, 95, 10)),
           2: ((240, 244, 250), (178, 190, 205), (96, 108, 126)),
           3: ((250, 205, 160), (205, 125, 60), (120, 64, 24))}
-GREEN, WHITE = (34, 197, 94), (255, 255, 255)
+BRAND = (235, 60, 70)  # 황소TV 빨강
+GREEN, WHITE = BRAND, (255, 255, 255)  # GREEN 은 예전 이름(다른 파일에서도 씀)
 
 
 def _font(size):
@@ -40,6 +41,23 @@ def clean(name, limit=9):
 
 
 def _tv_icon(size):
+    """황소TV 아이콘: 어두운 빨강 둥근 네모 안에 황소 얼굴 (assets/bull_icon.png 가 없으면 기본 도형)"""
+    bull = os.path.join(HERE, "assets", "bull_icon.png")
+    if os.path.exists(bull):
+        S = size * 4
+        ic = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+        g = Image.new("RGBA", (S, S))
+        gd = ImageDraw.Draw(g)
+        for y in range(S):
+            t = y / S
+            gd.line([(0, y), (S, y)], fill=(int(120 - 50 * t), int(18 - 8 * t), int(26 - 10 * t), 255))
+        m = Image.new("L", (S, S), 0)
+        ImageDraw.Draw(m).rounded_rectangle([0, 0, S - 1, S - 1], radius=int(S * 0.24), fill=255)
+        ic.paste(g, mask=m)
+        face = Image.open(bull).convert("RGBA")
+        face.thumbnail((int(S * 0.88), int(S * 0.88)), Image.LANCZOS)
+        ic.alpha_composite(face, ((S - face.width) // 2, (S - face.height) // 2 + int(S * 0.02)))
+        return ic.resize((size, size), Image.LANCZOS)
     S = size * 4
     ic = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     g = Image.new("RGBA", (S, S))
@@ -85,7 +103,7 @@ def render(top, date_text, title="TODAY 채팅 순위", fmt=lambda n: f"{n}회")
     d = ImageDraw.Draw(img)
     for y in range(h):
         t = y / h
-        d.line([(0, y), (w, y)], fill=(int(8 + 12 * t), int(14 + 20 * t), int(42 + 34 * t), 255))
+        d.line([(0, y), (w, y)], fill=(int(26 + 26 * t), int(8 + 8 * t), int(12 + 12 * t), 255))
     rays = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     rd = ImageDraw.Draw(rays)
     for cx in (w * 0.2, w * 0.5, w * 0.8):

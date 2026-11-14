@@ -90,7 +90,7 @@ def render(name, res, date_text):
     d = ImageDraw.Draw(img)
     for y in range(H):
         t = y / H
-        d.line([(0, y), (W, y)], fill=(int(14 + 16 * t), int(12 + 18 * t), int(48 + 40 * t), 255))
+        d.line([(0, y), (W, y)], fill=(int(26 + 26 * t), int(8 + 8 * t), int(12 + 12 * t), 255))
     bk = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     bd = ImageDraw.Draw(bk)
     for _ in range(50):
@@ -130,7 +130,7 @@ def render(name, res, date_text):
     for i, (label, val) in enumerate(items):
         x = x0 + i * (bw + gap)
         pill = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        ImageDraw.Draw(pill).rounded_rectangle([x, y0, x + bw, y0 + bh], radius=26, fill=(14, 36, 80, 220), outline=(110, 200, 255, 255), width=3)
+        ImageDraw.Draw(pill).rounded_rectangle([x, y0, x + bw, y0 + bh], radius=26, fill=(70, 12, 20, 220), outline=(255, 200, 90, 255), width=3)
         img.alpha_composite(pill)
         text((x + bw // 2, y0 + 30), label, 24, (170, 205, 245))
         size = 36
