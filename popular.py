@@ -1,4 +1,4 @@
-"""사이트 인기글 소개: 황소TV 자유게시판·유머·스포츠토론에서 최근 가장 반응이 좋은 글을 하나씩 골라
+"""사이트 인기글 소개: 황소TV 자유게시판·스포츠 분석·뉴스에서 최근 가장 반응이 좋은 글을 하나씩 골라
 정해진 시각에 방에 올린다. 제목을 누르면 사이트 글로 열린다. /admin 의 '📰 인기글 소개'에서 켜고 설정한다."""
 import asyncio
 import logging
@@ -15,8 +15,8 @@ import settings
 
 log = logging.getLogger("popular")
 KST = timezone(timedelta(hours=9))
-# (이름, 게시판 종류, 사이트 주소의 게시판 이름)
-GROUPS = [("자유", "free", "free-board"), ("유머", "humor", "humor"), ("스포츠", "sports_talk", "sports-talk")]
+# (이름, 게시판 종류, 사이트의 글 주소 형식)
+GROUPS = [("자유", "free", "/community/free/{id}/"), ("분석", "analysis", "/analysis/posts/{id}/"), ("뉴스", "news", "/news/{id}/")]
 DEFAULT_BLOCK = ["야한", "야설", "성인", "19금", "섹스", "섹시", "야동", "노출", "에로", "몸매", "가슴", "엉덩이", "팬티", "유두", "불륜",
                  "도박", "카지노", "배팅", "베팅", "먹튀", "토토"]
 TIMES = ["12:00", "18:00", "20:00", "22:00"]
@@ -49,7 +49,8 @@ def _api():
 
 
 def _score(p):
-    return (p.get("view_count") or 0) + 5 * (p.get("comment_count") or 0) + 3 * (p.get("like_count") or 0)
+    return ((p.get("views") or p.get("view_count") or 0) + 5 * (p.get("commentCount") or p.get("comment_count") or 0)
+            + 3 * (p.get("likeCount") or p.get("like_count") or 0))
 
 
 def _ok(p, words):
@@ -65,13 +66,16 @@ async def pick_posts():
         for label, board, route in GROUPS:
             try:
                 r = await c.get(_api(), params={"board": board, "page": 1, "pageSize": 40})
-                posts = [p for p in r.json().get("posts", []) if p.get("board_type") == board and _ok(p, words)]
+                j = r.json()
+                rows = j.get("글") or j.get("posts") or []  # 황소TV 사이트는 "글"
+                posts = [p for p in rows if (p.get("board") or p.get("board_type")) == board and _ok(p, words)]
             except Exception:
                 log.exception("인기글 조회 실패 (%s)", board)
                 continue
             for days in RECENT_DAYS:
                 limit = _now() - timedelta(days=days)
-                recent = [p for p in posts if datetime.fromisoformat(p["created_at"].replace("Z", "+00:00")) > limit]
+                recent = [p for p in posts
+                          if datetime.fromisoformat((p.get("created") or p["created_at"]).replace("Z", "+00:00")) > limit]
                 if recent:
                     out.append((label, max(recent, key=_score), route))
                     break
@@ -92,7 +96,7 @@ def build(picks):
         text += f"\n🐂 "
         bolds.append((_u16(text), _u16(f"[{label}]")))  # 게시판 이름은 굵게
         text += f"[{label}] "
-        links.append((_u16(text), _u16(title), f"{events.site_url()}/community/{route}/{p['id']}"))
+        links.append((_u16(text), _u16(title), events.site_url() + route.format(id=p["id"])))
         text += title
     text += "\n\n제목을 누르면 바로 볼 수 있어요 👇"
     ents = list(_decorate(text) or [])
