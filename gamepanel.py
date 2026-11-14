@@ -35,10 +35,10 @@ def _status(chat_id):
 
 def screen(chat_id, private=False):
     if chat_id is None:
-        return "🦊 게임 관리 🦊\n\n방이 아직 정해지지 않았어요. 결과방이나 컨트롤 그룹을 먼저 정해 주세요.", M([[B("닫기", callback_data="gp_close")]])
+        return "🐂 게임 관리 🐂\n\n방이 아직 정해지지 않았어요. 결과방이나 컨트롤 그룹을 먼저 정해 주세요.", M([[B("닫기", callback_data="gp_close")]])
     qon, q = _status(chat_id)
-    text = ("🦊 게임 관리 🦊\n\n"
-            f"🦊 오늘의 퀴즈: {'켜짐' if qon else '꺼짐'}" + (f" (매일 {q['post']}시 올리고 {q['reveal']}시 발표)" if qon else "") + "\n\n" +
+    text = ("🐂 게임 관리 🐂\n\n"
+            f"🐂 오늘의 퀴즈: {'켜짐' if qon else '꺼짐'}" + (f" (매일 {q['post']}시 올리고 {q['reveal']}시 발표)" if qon else "") + "\n\n" +
             ("아래 방에서 진행돼요. 방을 바꾸려면 방 이름 버튼을 누르세요." if private else "관리자만 누를 수 있어요. 켜면 이 방에서 진행돼요."))
     rows = [[B("퀴즈 끄기" if qon else "퀴즈 켜기", callback_data="gp_qtoggle"), B("퀴즈 지금 올리기", callback_data="gp_qnow")],
             [B("퀴즈 정답 발표", callback_data="gp_qreveal")],

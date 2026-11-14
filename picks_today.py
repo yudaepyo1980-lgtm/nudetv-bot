@@ -214,7 +214,7 @@ def render(rec):
     blocks = []
     for r in rec:
         head = " · ".join(x for x in (r["kickoff"] and f"⏰ {r['kickoff']}", f"{icons.get(r['key'], '')} {r['league']}".strip()) if x)
-        b = f"{head}\n🦊 {r['match']}\n{pick_line(r)}"
+        b = f"{head}\n🐂 {r['match']}\n{pick_line(r)}"
         lab = status_label(r)
         if lab:
             b += f"\n{lab}"

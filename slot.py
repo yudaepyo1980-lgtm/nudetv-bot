@@ -154,7 +154,7 @@ def _base(phase=0, flash=False):
         c = (255, 255, 255) if (i // 28 + phase) % 2 == 0 else (255, 120, 40)
         d.polygon([(i, 20), (i + 10, 20), (i + 4, 30)], fill=c)
     f = _font(40)
-    title = "누드TV 슬롯"
+    title = "황소TV 슬롯"
     im = _glow(im, lambda g: g.text((W // 2, 52), title, font=f, fill=(255, 210, 60), anchor="mm"), 7)
     d = ImageDraw.Draw(im)
     d.text((W // 2, 52), title, font=f, fill=(255, 250, 200), anchor="mm", stroke_width=3, stroke_fill=(150, 30, 20))
@@ -257,7 +257,7 @@ async def spin(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if key in _busy:
         return
     if _spins_today(chat.id, u.id) >= LIMIT:
-        text = f"🦊 오늘 슬롯 {LIMIT}번을 모두 돌렸어요. 내일 또 도전해 보세요!"
+        text = f"🐂 오늘 슬롯 {LIMIT}번을 모두 돌렸어요. 내일 또 도전해 보세요!"
         await update.message.reply_text(text, entities=_decorate(text))
         return
     _busy.add(key)
@@ -267,8 +267,8 @@ async def spin(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         name = _display_name(u)
         gif = await asyncio.to_thread(render, symbols, label, f"+{pts}점", pts)
         spins, today_pts, total = _record(chat.id, u.id, name, pts, pts == 100)
-        text = (f"🦊 {name}님의 슬롯 🦊\n🦊 {label} +{pts}점\n"
-                f"🦊 오늘 {spins}/{LIMIT}번 · 오늘 {today_pts}점 · 누적 {total}점")
+        text = (f"🐂 {name}님의 슬롯 🐂\n🐂 {label} +{pts}점\n"
+                f"🐂 오늘 {spins}/{LIMIT}번 · 오늘 {today_pts}점 · 누적 {total}점")
         await update.message.reply_animation(gif, caption=text, caption_entities=_decorate(text))
     except Exception:
         log.exception("슬롯 처리 실패")
@@ -283,12 +283,12 @@ async def ranking(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                           (chatstats.today(), chat.id)).fetchall()
         total = c.execute("SELECT name, total, jackpots FROM slot_total WHERE chat_id=? ORDER BY total DESC LIMIT 5", (chat.id,)).fetchall()
     if not today and not total:
-        text = "🦊 아직 슬롯 기록이 없어요. '슬롯'을 입력해 첫 판을 돌려 보세요!"
+        text = "🐂 아직 슬롯 기록이 없어요. '슬롯'을 입력해 첫 판을 돌려 보세요!"
     else:
         medals = {1: "🥇", 2: "🥈", 3: "🥉"}
-        lines = ["🦊 오늘의 슬롯 TOP 5 🦊", ""]
+        lines = ["🐂 오늘의 슬롯 TOP 5 🐂", ""]
         lines += [f"{medals.get(i, str(i) + '.')} {n} · {p}점 ({s}번)" for i, (n, p, s) in enumerate(today, 1)] or ["아직 없어요"]
-        lines += ["", "🦊 누적 TOP 5"]
+        lines += ["", "🐂 누적 TOP 5"]
         lines += [f"{medals.get(i, str(i) + '.')} {n} · {t}점" + (f" · 잭팟 {j}번" if j else "") for i, (n, t, j) in enumerate(total, 1)]
         text = "\n".join(lines)
     await update.message.reply_text(text, entities=_decorate(text))

@@ -433,7 +433,7 @@ async def admin_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await edit(*ev_list())
     elif d == "adm_evt":
         ctx.user_data["adm_await"] = {"chat": q.message.chat.id, "type": "ev_listtext"}
-        await edit("이벤트 목록 화면의 문구를 보내 주세요.\n폰에서 줄이 길어 보이지 않게 한 줄을 짧게 쓰고, 🦊 를 넣으면 구미호 이모지로 바뀌어요.\n{n} 을 쓰면 열린 이벤트 개수로 바뀌어요.\n'기본' 이라고 보내면 처음 문구로 돌아가요.",
+        await edit("이벤트 목록 화면의 문구를 보내 주세요.\n폰에서 줄이 길어 보이지 않게 한 줄을 짧게 쓰고, 🐂 를 넣으면 황소 이모지로 바뀌어요.\n{n} 을 쓰면 열린 이벤트 개수로 바뀌어요.\n'기본' 이라고 보내면 처음 문구로 돌아가요.",
                    M([[B("취소", callback_data="adm_evs")]]))
     elif d.startswith("adm_evi_"):
         eid = int(d[8:])

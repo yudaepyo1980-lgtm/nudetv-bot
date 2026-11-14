@@ -36,11 +36,11 @@ def result_line(r):
 
 def build_text(day, rec, final):
     icons = {"ovfb": "⚽", "dofb": "🇰🇷", "bask": "🏀", "base": "⚾", "hock": "🏒", "voll": "🏐", "esp": "🎮"}
-    title = f"🦊 오늘의 추천픽 결과 · {day[5:].replace('-', '.')} 🦊" + ("" if final else "\n(중간 집계)")
+    title = f"🐂 오늘의 추천픽 결과 · {day[5:].replace('-', '.')} 🐂" + ("" if final else "\n(중간 집계)")
     blocks = []
     for r in rec:
         head = " · ".join(x for x in (r["kickoff"] and f"⏰ {r['kickoff']}", f"{icons.get(r['key'], '')} {r['league']}".strip()) if x)
-        blocks.append(f"{head}\n🦊 {r['match']}\n{pick_line(r)}\n{result_line(r)}")
+        blocks.append(f"{head}\n🐂 {r['match']}\n{pick_line(r)}\n{result_line(r)}")
     text = title + "\n\n" + "\n\n".join(blocks)
     line = picks_today.summary_line(rec)
     text += f"\n\n{line}" if line else ""

@@ -112,11 +112,11 @@ def render(name, res, date_text):
         ImageDraw.Draw(img).text(xy, t, font=f, fill=fill, anchor=anchor)
 
     isz = 50
-    tw = rankcard._font(48).getlength("누드") + rankcard._font(48).getlength("TV")
+    tw = rankcard._font(48).getlength("황소") + rankcard._font(48).getlength("TV")
     x0 = (W - (isz + 12 + tw)) / 2
     img.alpha_composite(rankcard._tv_icon(isz), (int(x0), 18))
-    text((x0 + isz + 12, 44), "누드", 48, (255, 255, 255), "lm")
-    text((x0 + isz + 12 + rankcard._font(48).getlength("누드"), 44), "TV", 48, rankcard.GREEN, "lm", glow=rankcard.GREEN)
+    text((x0 + isz + 12, 44), "황소", 48, (255, 255, 255), "lm")
+    text((x0 + isz + 12 + rankcard._font(48).getlength("황소"), 44), "TV", 48, rankcard.GREEN, "lm", glow=rankcard.GREEN)
     text((W // 2, 100), f"오늘의 운세  {date_text}", 34, (255, 236, 150), "mm", glow=(255, 160, 40))
     text((W // 2, 150), f"{rankcard.clean(name, 14)}님", 38, (255, 255, 255))
     for i in range(5):  # 별점
@@ -153,8 +153,8 @@ async def _today_teams():
 
 
 def caption(name, res):
-    return (f"🦊 {name}님의 오늘의 운세 🦊\n\n🦊 {stars_text(res['stars'])}\n🦊 {res['comment']}\n\n"
-            f"🦊 행운의 팀 {res['team']} · 숫자 {res['number']} · 색 {res['color'][0]}")
+    return (f"🐂 {name}님의 오늘의 운세 🐂\n\n🐂 {stars_text(res['stars'])}\n🐂 {res['comment']}\n\n"
+            f"🐂 행운의 팀 {res['team']} · 숫자 {res['number']} · 색 {res['color'][0]}")
 
 
 async def fortune(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -169,7 +169,7 @@ async def fortune(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     teams = await _today_teams()
     res = roll(u.id, day, teams)
     if seen:  # 같은 날 두 번째부터는 짧게
-        text = f"🦊 {name}님의 운세는 하루에 한 번만 카드로 보여 드려요.\n🦊 {stars_text(res['stars'])} · 행운의 팀 {res['team']}"
+        text = f"🐂 {name}님의 운세는 하루에 한 번만 카드로 보여 드려요.\n🐂 {stars_text(res['stars'])} · 행운의 팀 {res['team']}"
         await update.message.reply_text(text, entities=_decorate(text))
         return
     text = caption(name, res)

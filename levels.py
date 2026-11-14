@@ -61,7 +61,7 @@ def badges(chat_id, user_ids):
 
 def announce_text(name, level, total):
     _, title, icon = LEVELS[level]
-    return f"🎉 {name}님이 {icon}{title}(Lv.{level + 1})로 승급했어요! 🎉\n🦊 누적 채팅 {total}회, 축하합니다!"
+    return f"🎉 {name}님이 {icon}{title}(Lv.{level + 1})로 승급했어요! 🎉\n🐂 누적 채팅 {total}회, 축하합니다!"
 
 
 async def my_level(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -72,13 +72,13 @@ async def my_level(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     total = get_total(chat_id, u.id)
     lv = level_of(total)
     _, title, icon = LEVELS[lv]
-    lines = [f"🦊 {_display_name(u)}님의 레벨 🦊", "", f"🦊 {icon}{title} (Lv.{lv + 1})", f"🦊 누적 채팅 {total}회"]
+    lines = [f"🐂 {_display_name(u)}님의 레벨 🐂", "", f"🐂 {icon}{title} (Lv.{lv + 1})", f"🐂 누적 채팅 {total}회"]
     if lv + 1 < len(LEVELS):
         need, nt, ni = LEVELS[lv + 1]
-        lines.append(f"🦊 다음 {ni}{nt}까지 {need - total}회 남았어요")
+        lines.append(f"🐂 다음 {ni}{nt}까지 {need - total}회 남았어요")
     else:
-        lines.append("🦊 최고 레벨이에요!")
-    lines += ["", "🦊 칭호표", " → ".join(f"{i}{t}({n}회~)" for n, t, i in LEVELS)]
+        lines.append("🐂 최고 레벨이에요!")
+    lines += ["", "🐂 칭호표", " → ".join(f"{i}{t}({n}회~)" for n, t, i in LEVELS)]
     text = "\n".join(lines)
     await update.message.reply_text(text, entities=_decorate(text))
 

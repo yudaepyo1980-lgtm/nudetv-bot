@@ -71,7 +71,7 @@ async def summary(teams):
     for kw in teams:
         mine = [g for g in games if _match(g, kw)]
         todays = [g for g in mine if _day(g) == today]
-        out.append(f"\n🦊 {kw}")
+        out.append(f"\n🐂 {kw}")
         if todays:
             out += [_line(g) for g in todays]
             continue

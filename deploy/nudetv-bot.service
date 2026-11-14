@@ -1,5 +1,5 @@
 [Unit]
-Description=누드TV 텔레그램 안내봇
+Description=황소TV 텔레그램 안내봇
 After=network-online.target
 Wants=network-online.target
 

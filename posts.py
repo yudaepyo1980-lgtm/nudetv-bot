@@ -45,13 +45,13 @@ async def _fetch_site(limit, scan=None):
     if "json" not in r.headers.get("content-type", ""):
         raise ValueError("JSON 아님")
     data = r.json()
-    rows = data.get("posts") or data.get("items") or data.get("data") or []
+    rows = data.get("글") or data.get("posts") or data.get("items") or data.get("data") or []  # 황소TV 사이트는 "글"
     if author:
         rows = [r for r in rows if r.get("author_nickname") == author]
     tpl = os.getenv("POST_URL_TEMPLATE", "")
     return [
         {"title": str(p.get("title", "(제목 없음)")), "url": tpl.format(id=p.get("id")), "id": p.get("id"),
-         "created": p.get("created_at", "")}
+         "created": p.get("created_at") or p.get("created", "")}
         for p in rows[:limit]
         if p.get("id") is not None
     ]
@@ -72,9 +72,9 @@ async def get_posts(limit=5, scan=None):
 CATEGORIES = [
     ("dofb", "국내축구", ["K리그", "K League", "K3", "K4리그", "코리아컵", "FA컵"]),
     ("hock", "하키", ["NHL", "KHL", "하키"]),
-    ("base", "야구", ["KBO", "MLB", "NPB", "CPBL", "야구"]),
+    ("base", "야구", ["KBO", "MLB", "NPB", "CPBL", "APBC", "야구"]),
     ("bask", "농구", ["NBA", "KBL", "WKBL", "농구", "유로리그"]),
-    ("voll", "배구", ["V리그", "KOVO", "VNL", "배구"]),
+    ("voll", "배구", ["V리그", "V-리그", "KOVO", "VNL", "배구"]),
     ("esp", "E-SPORTS", ["LCK", "LPL", "LoL", "롤드컵", "발로란트", "E-SPORTS", "e스포츠", "이스포츠", "도타", "CS2", "오버워치"]),
     ("ovfb", "해외축구", ["프리미어리그", "라리가", "분데스리가", "세리에", "리그 1", "리그1", "에레디비시", "챔피언스리그",
                       "유로파", "컨퍼런스", "슈퍼리그", "J리그", "J1", "J2", "MLS", "프리메이라", "A매치", "월드컵",
@@ -146,6 +146,9 @@ async def get_intro(limit=5, cat=None):
     api = os.getenv("BOARD_API", "")
 
     async def one(c, it):
+        if os.getenv("BOARD_FORMAT") == "site":  # 황소TV: 상세 본문은 로그인이 필요해 제목만 사용
+            it["lines"] = []
+            return it
         try:
             pid = it["url"].rstrip("/").rsplit("/", 1)[-1]
             r = await c.get(f"{api}/{pid}")
@@ -171,6 +174,8 @@ async def _detail(c, it):
     if hit and time.time() - hit[0] < 1500:
         return hit[1], hit[2], hit[3]
     api = os.getenv("BOARD_API", "")
+    if os.getenv("BOARD_FORMAT") == "site":
+        return [], "", ""
     try:
         r = await c.get(f"{api}/{it['id']}")
         content = r.json()["post"]["content"]

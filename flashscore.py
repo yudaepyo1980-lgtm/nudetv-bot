@@ -83,7 +83,7 @@ async def pages(sport, label, mode="m", limit_chars=1800):
     day = datetime.now(KST).strftime("%m.%d")
     leagues = sorted(await _leagues(sport), key=_rank)
     title = {"m": "주요 경기", "l": "🔴 LIVE", "a": "전체 경기"}[mode]
-    head = f"🦊 {label} {title} ({day})"
+    head = f"🐂 {label} {title} ({day})"
     out, cur, size = [], [], len(head)
     for lg in leagues:
         games = lg["games"]
@@ -94,7 +94,7 @@ async def pages(sport, label, mode="m", limit_chars=1800):
             if not games:
                 continue
         rows = sorted(_line(g) for g in games)
-        block = f"\n\n🦊 {lg['name']}\n" + "\n".join(r for _, r in rows)
+        block = f"\n\n🐂 {lg['name']}\n" + "\n".join(r for _, r in rows)
         while len(block) > limit_chars:  # 한 리그가 너무 길면 쪼갬
             cut = block.rfind("\n", 0, limit_chars)
             cur.append(block[:cut])

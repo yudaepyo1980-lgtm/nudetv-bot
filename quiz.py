@@ -99,8 +99,8 @@ def question_markup(idx, day):
 
 
 def question_text(idx, reveal_hour):
-    return (f"🦊 오늘의 퀴즈 🦊\n\n🦊 {QUESTIONS[idx][0]}\n\n아래 버튼으로 정답을 골라 주세요!\n"
-            f"🦊 정답 발표는 오늘 {reveal_hour}시, 맞히면 +{POINTS}P! (한 번만 고를 수 있어요)")
+    return (f"🐂 오늘의 퀴즈 🐂\n\n🐂 {QUESTIONS[idx][0]}\n\n아래 버튼으로 정답을 골라 주세요!\n"
+            f"🐂 정답 발표는 오늘 {reveal_hour}시, 맞히면 +{POINTS}P! (한 번만 고를 수 있어요)")
 
 
 async def post_quiz(bot, chat_id):
@@ -169,14 +169,14 @@ async def reveal(bot, chat_id, day, resend=False):
     if not resend:
         for uid, name, _ in winners:
             attend.add_points(chat_id, uid, name, POINTS)
-    lines = ["🦊 오늘의 퀴즈 정답 발표 🦊", "", f"🦊 Q. {qtext}", f"🦊 정답: {CIRCLED[ans]} {opts[ans]}", ""]
+    lines = ["🐂 오늘의 퀴즈 정답 발표 🐂", "", f"🐂 Q. {qtext}", f"🐂 정답: {CIRCLED[ans]} {opts[ans]}", ""]
     if answers:
-        lines.append(f"🦊 참여 {len(answers)}명 · 정답 {len(winners)}명")
+        lines.append(f"🐂 참여 {len(answers)}명 · 정답 {len(winners)}명")
     else:
-        lines.append("🦊 아무도 참여하지 않았어요. 내일은 도전해 보세요!")
+        lines.append("🐂 아무도 참여하지 않았어요. 내일은 도전해 보세요!")
     medals = {1: "🥇", 2: "🥈", 3: "🥉"}
     if winners:
-        lines += ["", f"🦊 빠른 정답자 (+{POINTS}P)"]
+        lines += ["", f"🐂 빠른 정답자 (+{POINTS}P)"]
         lines += [f"{medals.get(i, str(i) + '.')} {n} · {_fmt_elapsed(t)}" for i, (_, n, t) in enumerate(winners[:10], 1)]
     text = "\n".join(lines)
     try:  # 원래 문제 글은 버튼을 없애 마감 표시

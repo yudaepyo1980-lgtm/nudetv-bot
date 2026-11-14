@@ -75,7 +75,7 @@ def _card(title, sub, rows):
     height = head_h + max(len(rows), 1) * (row_h + 14) + 110
     im = Image.new("RGB", (w, height), BG)
     d = ImageDraw.Draw(im)
-    d.text((pad, 48), "누드TV", font=_font(40, True), fill=ACCENT)
+    d.text((pad, 48), "황소TV", font=_font(40, True), fill=ACCENT)
     d.text((pad, 104), title, font=_font(52, True), fill=TEXT)
     d.text((w - pad, 66), sub, font=_font(30), fill=SUB, anchor="ra")
     y = head_h

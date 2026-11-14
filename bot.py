@@ -47,11 +47,11 @@ log = logging.getLogger("bot")
 ADMINS = {int(x) for x in os.getenv("ADMIN_IDS", "").split(",") if x.strip().isdigit()}
 
 
-try:  # 구미호 커스텀 이모지 번호 목록 (없으면 이모지 없이 동작)
+try:  # 황소 커스텀 이모지 번호 목록 (없으면 이모지 없이 동작)
     EMOJI_IDS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "emoji_work", "emoji_ids.json")))
 except (FileNotFoundError, json.JSONDecodeError):
     EMOJI_IDS = []
-DECO_CYCLE = [EMOJI_IDS[i] for i in (1, 3, 4, 6, 9, 11, 14, 5) if i < len(EMOJI_IDS)]
+DECO_CYCLE = [EMOJI_IDS[i % len(EMOJI_IDS)] for i in (1, 3, 4, 6, 9, 11, 14, 5)] if EMOJI_IDS else []
 
 
 try:  # 프리미엄 이모지 지정: {"🎯": "커스텀이모지ID", ...}  (봇에 프리미엄 이모지를 보내면 ID를 알려줌)
@@ -61,13 +61,13 @@ except (FileNotFoundError, json.JSONDecodeError):
 
 
 def decorate(text, ids=DECO_CYCLE, limit=90):
-    """글 속의 🦊 자리마다 구미호 커스텀 이모지를 돌아가며 입히고, premium_map.json 에 있는 이모지도 프리미엄으로 바꾼다. (텔레그램 오프셋은 UTF-16 기준)"""
+    """글 속의 🐂 자리마다 황소 커스텀 이모지를 돌아가며 입히고, premium_map.json 에 있는 이모지도 프리미엄으로 바꾼다. (텔레그램 오프셋은 UTF-16 기준)"""
     fmt = textfmt.format_entities(text)  # 굵은 제목·경기 이름·픽
     limit = min(limit, 98 - len(fmt))  # 텔레그램은 한 글에 꾸밈을 100개까지만 받음
     ents, pos, n = [], 0, 0
     for ch in text:
         size = 2 if ord(ch) > 0xFFFF else 1
-        if ch == "🦊" and n < limit and ids:
+        if ch == "🐂" and n < limit and ids:
             ents.append(MessageEntity(MessageEntity.CUSTOM_EMOJI, pos, 2, custom_emoji_id=ids[n % len(ids)]))
             n += 1
         elif ch in PREMIUM_MAP and len(ents) < 100:
@@ -82,11 +82,11 @@ SCORE_HEADER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets"
 FAV_HEADER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "fav_header.jpg")
 PICKS_BANNER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "picks_banner.jpg")
 MENU_TEXT = (
-    "🦊 누드TV 스포츠 안내 🦊\n\n"
-    "🦊 스포츠 시청은 역시 누드TV!\n"
-    "🦊 해외축구 · EPL · NBA · MLB 실시간 중계 일정\n"
-    "🦊 라이브스코어 · 경기 분석 · 추천픽\n"
-    "🦊 진행 중인 이벤트 · 하이라이트 정보\n\n"
+    "🐂 황소TV 스포츠 안내 🐂\n\n"
+    "🐂 스포츠 시청은 역시 황소TV!\n"
+    "🐂 해외축구 · 야구 · 농구 · 배구 실시간 무료중계\n"
+    "🐂 경기 분석 · 승부예측 · 경기결과 스코어\n"
+    "🐂 진행 중인 이벤트 · 하이라이트 정보\n\n"
     "아래 버튼을 눌러 확인하세요 👇"
 )
 MENU_ENTITIES = None  # decorate() 로 아래에서 채움
@@ -212,7 +212,7 @@ async def start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             res = await update.effective_chat.send_photo(_score_photo(), caption=SCORE_HOME_TEXT, caption_entities=decorate(SCORE_HOME_TEXT), reply_markup=score_home_rows())
             _score_photo_id[0] = res.photo[-1].file_id
         else:
-            text = "🦊 오늘의 경기결과 스코어 🦊\n\n종목을 선택하세요 👇"
+            text = "🐂 오늘의 경기결과 스코어 🐂\n\n종목을 선택하세요 👇"
             await update.message.reply_text(text, entities=decorate(text), reply_markup=score_home_rows())
         return
     if ctx.args and ctx.args[0] == "picktoday" and update.effective_chat.type == "private":
@@ -270,7 +270,7 @@ def _split_title(title):
 
 
 def _emo(s):
-    return sum(s.count(c) for c in "🦊🎯⏰🔸")
+    return sum(s.count(c) for c in "🐂🎯⏰🔸")
 
 
 MAX_EMO = 70  # 텔레그램은 한 메시지에 커스텀 이모지 100개까지만 인식 -> 넘으면 전부 일반 이모지로 보임
@@ -281,7 +281,7 @@ def pick_pages(items, limit_chars=3300):
     for it in items:
         league, match = _split_title(it["title"])
         head = " · ".join(x for x in (it["kickoff"] and f"⏰ {it['kickoff']}", league) if x)
-        block = (head + "\n" if head else "") + f"🦊 {match}"
+        block = (head + "\n" if head else "") + f"🐂 {match}"
         for ln in it["lines"]:
             block += f"\n🎯 픽: {ln[5:]}" if ln.startswith("PICK:") else f"\n🔸 {ln if len(ln) <= 46 else ln[:45] + '…'}"
         if cur and (len(cur) + len(block) > limit_chars or _emo(cur) + _emo(block) > MAX_EMO):
@@ -368,7 +368,7 @@ async def picks_snapshot_loop():
 async def build_picks(cat=None, page=0, back_button=True):
     """분석 및 추천픽: 처음 화면은 제목 + 종목 버튼만, 종목을 누르면 그 종목 경기 멘트를 쭉 보여준다. (text, markup)"""
     name = "오늘의 추천픽" if cat == "today" else posts.CAT_NAME.get(cat)
-    title = (f"🦊 {name} 🦊" if cat == "today" else f"🦊 {name} 경기분석 🦊") if name else "🦊 분석 및 추천픽 🦊"
+    title = (f"🐂 {name} 🐂" if cat == "today" else f"🐂 {name} 경기분석 🐂") if name else "🐂 분석 및 추천픽 🐂"
     text, nav = title, []
     if cat:
         try:
@@ -485,7 +485,7 @@ def mode_row(sport, mode):
 
 
 _score_photo_id = [None]  # 한 번 올린 사진은 file_id 로 다시 쓰면 업로드 시간이 없다
-SCORE_HOME_TEXT = "🦊 종목을 선택하세요 👇"
+SCORE_HOME_TEXT = "🐂 종목을 선택하세요 👇"
 
 
 def _score_photo():
@@ -501,7 +501,7 @@ async def score_menu(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.answer()
     markup = score_home_rows()
     if not os.path.exists(SCORE_HEADER):
-        await show(q, "🦊 오늘의 경기결과 스코어 🦊\n\n종목을 선택하세요 👇", markup)
+        await show(q, "🐂 오늘의 경기결과 스코어 🐂\n\n종목을 선택하세요 👇", markup)
         return
     try:
         if q.message.photo:
@@ -515,7 +515,7 @@ async def score_menu(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             _score_photo_id[0] = res.photo[-1].file_id
     except Exception:
         log.exception("스코어 첫 화면 표시 실패")
-        await show(q, "🦊 오늘의 경기결과 스코어 🦊\n\n종목을 선택하세요 👇", markup)
+        await show(q, "🐂 오늘의 경기결과 스코어 🐂\n\n종목을 선택하세요 👇", markup)
 
 
 async def score_sport(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -608,14 +608,15 @@ async def count_chat(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             log.exception("레벨 처리 실패")
 
 
-FOX_TITLE, FOX_RANK, FOX_INFO = EMOJI_IDS[1], EMOJI_IDS[6], EMOJI_IDS[3]
+FOX_TITLE, FOX_RANK, FOX_INFO = ((EMOJI_IDS[1 % len(EMOJI_IDS)], EMOJI_IDS[6 % len(EMOJI_IDS)], EMOJI_IDS[3 % len(EMOJI_IDS)]) if EMOJI_IDS else (None, None, None))
 
 
 def fox_line(emoji_id, text, lines, ents):
-    """줄 맨 앞에 구미호 커스텀 이모지(🦊 자리)를 붙인다. 오프셋은 UTF-16 기준."""
+    """줄 맨 앞에 황소 커스텀 이모지(🐂 자리)를 붙인다. 오프셋은 UTF-16 기준."""
     pos = len("".join(lines).encode("utf-16-le")) // 2 + sum(1 for _ in lines)  # 줄바꿈 포함
-    ents.append(MessageEntity(MessageEntity.CUSTOM_EMOJI, pos, 2, custom_emoji_id=emoji_id))
-    lines.append("🦊 " + text)
+    if emoji_id:
+        ents.append(MessageEntity(MessageEntity.CUSTOM_EMOJI, pos, 2, custom_emoji_id=emoji_id))
+    lines.append("🐂 " + text)
 
 
 def emoji_divider(ids, lines, ents):
@@ -623,14 +624,14 @@ def emoji_divider(ids, lines, ents):
     pos = len("".join(lines).encode("utf-16-le")) // 2 + len(lines)
     for i, eid in enumerate(ids):
         ents.append(MessageEntity(MessageEntity.CUSTOM_EMOJI, pos + i * 2, 2, custom_emoji_id=eid))
-    lines.append("🦊" * len(ids))
+    lines.append("🐂" * len(ids))
 
 
 def rank_buttons():
-    rows = [[btn("🔗 누드티비 바로가기", style="success", url=os.getenv("SCORE_URL", "https://sports.daum.net/"))]]
+    rows = [[btn("🔗 황소TV 바로가기", style="success", url=os.getenv("SCORE_URL", "https://sports.daum.net/"))]]
     ai = os.getenv("AI_URL", "").strip()
     if ai:
-        rows.append([btn("🤖 누드티비 AI 연결", style="primary", url=ai)])
+        rows.append([btn("🤖 황소TV AI 연결", style="primary", url=ai)])
     return InlineKeyboardMarkup(rows)
 
 
@@ -646,7 +647,7 @@ async def rank(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     fox_line(FOX_INFO, f"오늘 채팅수 : {n}회", lines, ents)
     lines.append(f"현재 순위 : {pos}위" if pos else "현재 순위 : -")
     lines.append("")
-    emoji_divider([EMOJI_IDS[i] for i in (1, 3, 4, 6, 9, 11, 14)], lines, ents)
+    emoji_divider([EMOJI_IDS[i % len(EMOJI_IDS)] for i in (1, 3, 4, 6, 9, 11, 14)] if EMOJI_IDS else [], lines, ents)
     lines.append("")
     fox_line(FOX_RANK, f"오늘 순위 ({datetime.now(chatstats.KST).strftime('%m/%d')})", lines, ents)
     lines.append("")
@@ -699,11 +700,11 @@ async def private_chat(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 
 async def send_welcome(chat, names):
-    text = (f"🦊 {names}님 환영합니다! 🦊\n\n"
-            "🦊 스포츠 시청은 역시 누드TV!\n"
-            "🦊 해외축구 · EPL · NBA · MLB 실시간 중계를 한곳에서\n\n"
+    text = (f"🐂 {names}님 환영합니다! 🐂\n\n"
+            "🐂 스포츠 시청은 역시 황소TV!\n"
+            "🐂 해외축구 · 야구 · 농구 · 배구 실시간 무료중계를 한곳에서\n\n"
             "👇 아래 버튼에서 바로 확인하세요\n"
-            "🦊 분석 및 추천픽 · 오늘의 경기결과 · 진행 중인 이벤트")
+            "🐂 분석 및 추천픽 · 오늘의 경기결과 · 진행 중인 이벤트")
     ents = decorate(text)
     try:
         with open(BANNER, "rb") as f:
@@ -786,14 +787,14 @@ async def fav_screen(user_id):
         rows.append([InlineKeyboardButton("➕ 팀 추가", callback_data="favadd")])
     rows.append([InlineKeyboardButton("🔄 새로고침", callback_data="fav"), InlineKeyboardButton("⬅️ 메뉴", callback_data="menu")])
     if not teams:
-        return ("🦊 내 관심 팀 🦊\n\n좋아하는 팀을 추가하면 그 팀의 오늘 경기와 다음 경기를 모아 보여드려요.\n"
+        return ("🐂 내 관심 팀 🐂\n\n좋아하는 팀을 추가하면 그 팀의 오늘 경기와 다음 경기를 모아 보여드려요.\n"
                 f"최대 {favorites.MAX_TEAMS}개까지 고를 수 있어요."), rows
     try:
         body = await favorites.summary(teams)
     except Exception:
         log.exception("관심 팀 경기 조회 실패")
         body = "\n경기 정보를 불러오지 못했어요. 잠시 후 🔄를 눌러 주세요."
-    return "🦊 내 관심 팀 🦊\n" + body + "\n\n✖ 를 누르면 팀이 삭제돼요.", rows
+    return "🐂 내 관심 팀 🐂\n" + body + "\n\n✖ 를 누르면 팀이 삭제돼요.", rows
 
 
 async def fav_menu(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -906,7 +907,7 @@ def main():
     app.add_handler(CommandHandler("welcome", welcome_test))
     app.add_handler(MessageHandler(filters.StatusUpdate.NEW_CHAT_MEMBERS, welcome))
     app.add_handler(MessageHandler(filters.ChatType.GROUPS & filters.Regex(r"^\s*[.。/]?\s*(채팅현황|채팅순위)\s*$"), rank))
-    app.add_handler(MessageHandler(filters.ChatType.GROUPS & filters.Regex(r"^(메뉴|누드티비)$"), group_menu))
+    app.add_handler(MessageHandler(filters.ChatType.GROUPS & filters.Regex(r"^(메뉴|황소TV)$"), group_menu))
     app.add_handler(MessageHandler(filters.ChatType.PRIVATE & filters.TEXT & ~filters.COMMAND, private_chat))
     app.add_handler(MessageHandler(filters.ChatType.GROUPS & ~filters.COMMAND, count_chat), group=1)
     app.add_handler(CommandHandler("start", start))

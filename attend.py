@@ -80,14 +80,14 @@ def checkin_text(name, r):
     if r["new"]:
         bonus = ""
         if r["streak"] % 7 == 0:
-            bonus = f"\n🦊 7일 연속 달성 보너스 +{WEEK_BONUS}P 🎉"
-        return (f"🦊 {name}님 출석 완료! 🦊\n\n"
-                f"🦊 오늘 {r['seq']}번째 출석\n"
-                f"🦊 연속 {r['streak']}일째 · +{r['gained']}P{bonus}\n"
-                f"🦊 누적 {r['total']}P")
+            bonus = f"\n🐂 7일 연속 달성 보너스 +{WEEK_BONUS}P 🎉"
+        return (f"🐂 {name}님 출석 완료! 🐂\n\n"
+                f"🐂 오늘 {r['seq']}번째 출석\n"
+                f"🐂 연속 {r['streak']}일째 · +{r['gained']}P{bonus}\n"
+                f"🐂 누적 {r['total']}P")
     seq = f"오늘 {r['seq']}번째로 " if r["seq"] else ""
-    return (f"🦊 {name}님은 {seq}이미 출석했어요!\n\n"
-            f"🦊 연속 {r['streak']}일 · 누적 {r['total']}P\n"
+    return (f"🐂 {name}님은 {seq}이미 출석했어요!\n\n"
+            f"🐂 연속 {r['streak']}일 · 누적 {r['total']}P\n"
             "내일 또 출석하면 보너스가 쌓여요 😊")
 
 
@@ -109,15 +109,15 @@ async def points(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     name = _display_name(u)
     me = my_points(update.effective_chat.id, u.id)
     if not me:
-        text = f"🦊 {name}님은 아직 출석 기록이 없어요.\n🦊 방에서 '출석'을 입력해 보세요!"
+        text = f"🐂 {name}님은 아직 출석 기록이 없어요.\n🐂 방에서 '출석'을 입력해 보세요!"
     else:
-        lines = [f"🦊 {name}님의 출석 포인트 🦊", "",
-                 f"🦊 누적 {me['total']}P · 출석 {me['days']}일",
-                 f"🦊 현재 연속 {me['streak']}일 · 포인트 순위 {me['rank']}위", ""]
+        lines = [f"🐂 {name}님의 출석 포인트 🐂", "",
+                 f"🐂 누적 {me['total']}P · 출석 {me['days']}일",
+                 f"🐂 현재 연속 {me['streak']}일 · 포인트 순위 {me['rank']}위", ""]
         medals = {1: "🥇", 2: "🥈", 3: "🥉"}
         top = top_points(update.effective_chat.id)
         if top:
-            lines.append("🦊 포인트 TOP 5")
+            lines.append("🐂 포인트 TOP 5")
             lines += [f"{medals.get(i, str(i) + '.')} {n} · {t}P" for i, (n, t) in enumerate(top, 1)]
         text = "\n".join(lines)
     await update.message.reply_text(text, entities=_decorate(text))

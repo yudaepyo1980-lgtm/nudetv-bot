@@ -18,13 +18,13 @@ def _line_offsets(lines):
 
 
 def format_entities(text):
-    """봇 화면 글(🦊 제목 🦊, 추천픽 블록)에 굵은 글씨를 입힌다."""
+    """봇 화면 글(🐂 제목 🐂, 추천픽 블록)에 굵은 글씨를 입힌다."""
     ents = []
     lines = text.split("\\n")
     offs = _line_offsets(lines)
     first = lines[0] if lines else ""
-    if first.startswith("🦊 ") and first.count("🦊") >= 2:
-        end = first.rindex("🦊") + 1
+    if first.startswith("🐂 ") and first.count("🐂") >= 2:
+        end = first.rindex("🐂") + 1
         ents.append(E(E.BOLD, 0, u16(first[:end])))
     i, n = 0, len(lines)
     while i < n:
@@ -33,9 +33,9 @@ def format_entities(text):
             j += 1
         block = range(i, j)
         if any(lines[k].startswith("🎯 픽:") for k in block):
-            fox = next((k for k in block if lines[k].startswith("🦊 ")), None)
+            fox = next((k for k in block if lines[k].startswith("🐂 ")), None)
             if fox is not None:
-                ents.append(E(E.BOLD, offs[fox] + u16("🦊 "), u16(lines[fox]) - u16("🦊 ")))
+                ents.append(E(E.BOLD, offs[fox] + u16("🐂 "), u16(lines[fox]) - u16("🐂 ")))
             for k in block:
                 if lines[k].startswith("🎯 픽:"):
                     rest = lines[k][len("🎯 픽:"):]

@@ -1,4 +1,4 @@
-"""사이트 인기글 소개: 누드TV 자유게시판·유머·스포츠토론에서 최근 가장 반응이 좋은 글을 하나씩 골라
+"""사이트 인기글 소개: 황소TV 자유게시판·유머·스포츠토론에서 최근 가장 반응이 좋은 글을 하나씩 골라
 정해진 시각에 방에 올린다. 제목을 누르면 사이트 글로 열린다. /admin 의 '📰 인기글 소개'에서 켜고 설정한다."""
 import asyncio
 import logging
@@ -83,13 +83,13 @@ def _u16(s):
 
 
 def build(picks):
-    """(글, 글자 꾸밈 목록): 제목은 누르면 사이트 글로 열리는 링크, 🦊 는 구미호 이모지"""
-    text = "🦊 오늘의 누드TV 인기글 🦊\n"
+    """(글, 글자 꾸밈 목록): 제목은 누르면 사이트 글로 열리는 링크, 🐂 는 황소 이모지"""
+    text = "🐂 오늘의 황소TV 인기글 🐂\n"
     links, bolds = [], []
     for label, p, route in picks:
         title = p["title"].strip()
         title = title if len(title) <= 38 else title[:37] + "…"
-        text += f"\n🦊 "
+        text += f"\n🐂 "
         bolds.append((_u16(text), _u16(f"[{label}]")))  # 게시판 이름은 굵게
         text += f"[{label}] "
         links.append((_u16(text), _u16(title), f"{events.site_url()}/community/{route}/{p['id']}"))
@@ -104,7 +104,7 @@ def build(picks):
 
 def markup():
     url = settings.button_state("home")[1] or events.site_url()
-    return M([[events.fox_button("누드TV 바로가기", 0, char=5, url=url)]]) if url else None
+    return M([[events.fox_button("황소TV 바로가기", 0, char=5, url=url)]]) if url else None
 
 
 async def post(bot, chat_id):

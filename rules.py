@@ -33,7 +33,7 @@ def rules_text():
 
 
 def _intro(name):
-    return f"🦊 {name}님, 방 규칙을 확인해 주세요! 🦊\n\n{rules_text()}\n\n아래 버튼을 눌러 확인해 주세요 👇"
+    return f"🐂 {name}님, 방 규칙을 확인해 주세요! 🐂\n\n{rules_text()}\n\n아래 버튼을 눌러 확인해 주세요 👇"
 
 
 async def _clean_later(msg):
@@ -65,7 +65,7 @@ async def confirm(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.answer("확인 완료! 즐거운 시간 보내세요 🎉")
     with _conn() as c:
         c.execute("INSERT OR REPLACE INTO rules_ok VALUES (?,?,?)", (q.message.chat.id, uid, time.time()))
-    text = f"✅ {q.from_user.full_name}님 규칙 확인 완료! 즐거운 시간 보내세요 🦊"
+    text = f"✅ {q.from_user.full_name}님 규칙 확인 완료! 즐거운 시간 보내세요 🐂"
     try:
         await q.edit_message_text(text, entities=_decorate(text))
     except Exception:
@@ -73,7 +73,7 @@ async def confirm(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 
 async def show_rules(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    text = f"🦊 방 규칙 🦊\n\n{rules_text()}"
+    text = f"🐂 방 규칙 🐂\n\n{rules_text()}"
     await update.message.reply_text(text, entities=_decorate(text))
 
 

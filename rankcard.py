@@ -112,13 +112,13 @@ def render(top, date_text, title="TODAY 채팅 순위", fmt=lambda n: f"{n}회")
             img.alpha_composite(ob)
         ImageDraw.Draw(img).text(xy, t, font=f, fill=fill, anchor=anchor)
 
-    # 윗줄: 아이콘 + 누드TV / 둘째 줄: 제목과 날짜
+    # 윗줄: 아이콘 + 황소TV / 둘째 줄: 제목과 날짜
     isz = 56 * K
-    tw = _font(54).getlength("누드") + _font(54).getlength("TV")
+    tw = _font(54).getlength("황소") + _font(54).getlength("TV")
     x0 = (w - (isz + 14 * K + tw)) / 2
     img.alpha_composite(_tv_icon(isz), (int(x0), 20 * K))
-    text((x0 + isz + 14 * K, 48 * K), "누드", 54, WHITE, "lm")
-    text((x0 + isz + 14 * K + _font(54).getlength("누드"), 48 * K), "TV", 54, GREEN, "lm", glow=GREEN)
+    text((x0 + isz + 14 * K, 48 * K), "황소", 54, WHITE, "lm")
+    text((x0 + isz + 14 * K + _font(54).getlength("황소"), 48 * K), "TV", 54, GREEN, "lm", glow=GREEN)
     text((w / 2, 100 * K), f"{title}  {date_text}", 34, (255, 236, 150), "mm", glow=(255, 160, 40))
 
     # 시상대
@@ -167,5 +167,5 @@ def render(top, date_text, title="TODAY 채팅 순위", fmt=lambda n: f"{n}회")
 
 if __name__ == "__main__":
     import sys
-    data = render([(1, "홍길동", 128), (2, "matthew", 97), (3, "누드티비😀짱", 64)], "10/26")
+    data = render([(1, "홍길동", 128), (2, "matthew", 97), (3, "황소TV😀짱", 64)], "10/26")
     open(sys.argv[1] if len(sys.argv) > 1 else "rank_preview.jpg", "wb").write(data)
