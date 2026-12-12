@@ -3,6 +3,12 @@
 이 폴더(`~/nudetv-bot`, 옛 경로 `~/Downloads/mybot`)는 여러 Claude 세션이 함께 씁니다.
 서로의 작업을 덮어쓰지 않도록 아래 규칙을 지켜 주세요.
 
+## ⚠️ 2026-12-12부터 봇은 깃허브(Actions)에서 돕니다
+- 맥미니의 launchd(`com.nudetv.bot`, `com.hwangso.*`)는 꺼 두고(disable) 다시 켜지 않습니다. 맥에서 켜면 깃허브와 동시에 돌아 텔레그램 충돌이 납니다.
+- 코드 수정 → 커밋 → `main`에 푸시하면 다음 이어 실행(최대 약 6시간 뒤, 바로 적용하려면 실행 중인 작업 취소)부터 반영됩니다.
+- 데이터(DB·기록)는 비공개 저장소 `nudetv-bot-data`에 10분마다 저장, 실행 로그는 거기 `last_run.log`.
+- 맥으로 되돌리기: 깃허브 워크플로를 끄고(`gh workflow disable bot -R yudaepyo1980-lgtm/nudetv-bot`) 실행 종료를 기다린 뒤, 데이터 저장소의 최신 파일을 받아 놓고 `launchctl enable` + `bootstrap`.
+
 ## 봇 실행
 - 봇은 macOS launchd(`com.nudetv.bot`)가 켜고 관리합니다. **`nohup`, `pkill`, `python bot.py`로 직접 켜지 마세요.** 두 개가 돌면 텔레그램 충돌이 납니다.
 - 다시 켜려면 `./restart.sh` (문법 검사 후 재시작). 로그는 `~/Library/Logs/nudetv-bot.log`.
