@@ -4,6 +4,7 @@
 import asyncio
 import io
 import logging
+import os
 import time
 from datetime import datetime, timedelta
 
@@ -55,7 +56,13 @@ def _flat(leagues, finished=None):
 
 
 # ---------- 카드 그리기 ----------
+NOTO = "/usr/share/fonts/opentype/noto/NotoSansCJK-Medium.ttc"
+NOTO_BOLD = "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"
+
+
 def _font(size, bold=False):
+    if not os.path.exists(FONT) and os.path.exists(NOTO):   # 리눅스(깃허브 실행): 노토 산스 CJK 한국어
+        return ImageFont.truetype(NOTO_BOLD if bold else NOTO, size, index=1)
     try:
         return ImageFont.truetype(FONT, size, index=6 if bold else 0)
     except Exception:

@@ -1,21 +1,29 @@
 name: bot
 on:
-  # schedule:   # 전환할 때 아래 두 줄의 주석(#)을 풀면 5분마다 이어서 실행됩니다
-  #   - cron: "*/5 * * * *"
+  schedule:            # 혹시 이어 실행이 끊겼을 때를 대비한 안전망 (10분마다 확인)
+    - cron: "*/10 * * * *"
   workflow_dispatch:
 concurrency:
   group: bot
   cancel-in-progress: false  # 한 번에 하나만: 앞 작업이 끝나야 다음이 시작
+permissions:
+  contents: read
+  actions: write             # 다음 실행을 미리 예약하기 위해
 jobs:
   run:
     runs-on: ubuntu-latest
     timeout-minutes: 358
     steps:
       - uses: actions/checkout@v4
+      - name: 다음 실행 예약 (지금 실행이 끝나면 바로 이어서 시작)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run bot.yml -R ${{ github.repository }} --ref ${{ github.ref_name }} || true
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
+      - run: sudo apt-get install -y -qq fonts-noto-cjk >/dev/null
       - run: pip install -r requirements.txt
       - name: 봇 실행
         env:
