@@ -56,7 +56,7 @@ def _flat(leagues, finished=None):
 
 
 # ---------- 카드 그리기 ----------
-NOTO = "/usr/share/fonts/opentype/noto/NotoSansCJK-Medium.ttc"
+NOTO = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
 NOTO_BOLD = "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"
 
 
